@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import './compilar-previa.mjs';
+import { exportar } from './registro.mjs';
 
 const frontend = new URL('../', import.meta.url);
-const saida = new URL('dist-llm/', frontend);
+const remoto = process.argv.includes('--openrouter');
+const saida = new URL(remoto ? 'dist-openrouter/' : 'dist-llm/', frontend);
 const [compilado] = await build({
   root: fileURLToPath(frontend),
   base: './',
@@ -35,6 +37,7 @@ arquivos.set('index.html', Buffer.from(`<!doctype html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src data:; form-action 'none'; base-uri 'none'">
+  ${remoto ? '<meta name="horus" content="openrouter"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\'; worker-src \'none\'">' : ''}
   <title>Horus · Percepção de frete com LLM</title>
   ${estilos}
 </head>
@@ -46,6 +49,16 @@ arquivos.set('index.html', Buffer.from(`<!doctype html>
 </html>
 `));
 arquivos.set('controle.html', await readFile(new URL('dist-horus/index.html', frontend)));
+
+if (process.argv.includes('--registro')) {
+  if (remoto || !process.env.HORUS_REGISTRO) throw Error('Indique o arquivo HORUS_REGISTRO e use o modo local.');
+  const registros = exportar(await readFile(process.env.HORUS_REGISTRO, 'utf8'));
+  arquivos.set('registro.json', Buffer.from(JSON.stringify(registros)));
+  const pagina = arquivos.get('index.html');
+  arquivos.set('local.html', pagina);
+  arquivos.set('index.html', Buffer.from(pagina.toString().replace('</head>',
+    `<meta name="horus" content="registro"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; worker-src 'none'"></head>`)));
+}
 
 let total = 0;
 for (const [nome, bytes] of arquivos) {

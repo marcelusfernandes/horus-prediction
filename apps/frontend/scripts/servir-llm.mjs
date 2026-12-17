@@ -7,11 +7,14 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { criarRota } from './openrouter.mjs';
+
+const remoto = process.argv.includes('--openrouter');
 const executar = promisify(execFile);
 const frontend = fileURLToPath(new URL('../', import.meta.url));
-const previa = join(frontend, 'dist-llm');
+const previa = join(frontend, remoto ? 'dist-openrouter' : 'dist-llm');
 const cache = join(frontend, '.runtime-llm', '3.7.6');
-const tipos = { html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', wasm: 'application/wasm' };
+const tipos = { json: 'application/json', html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', wasm: 'application/wasm' };
 const runtime = {
   '/runtime/transformers/transformers.min.js': 'transformers.min.js',
   '/runtime/onnx/ort-wasm-simd-threaded.jsep.mjs': 'ort-wasm-simd-threaded.jsep.mjs',
@@ -43,13 +46,21 @@ for (const entrada of await readdir(previa, { recursive: true, withFileTypes: tr
   const caminho = join(entrada.parentPath, entrada.name);
   arquivos.set(caminho.slice(previa.length), caminho);
 }
-if (!process.argv.includes('--sem-runtime')) {
+if (!remoto && !process.argv.includes('--sem-runtime')) {
   await prepararRuntime();
   for (const [rota, nome] of Object.entries(runtime)) arquivos.set(rota, join(cache, nome));
 }
 
+if (remoto && (!process.env.OPENROUTER_API_KEY || !process.env.HORUS_REGISTRO || !/^http:\/\/127[.]0[.]0[.]1:\d+$/.test(process.env.HORUS_ORIGEM ?? '')))
+  throw Error('Defina OPENROUTER_API_KEY, HORUS_REGISTRO e HORUS_ORIGEM local no servidor.');
+const decidir = remoto && criarRota({ origem:process.env.HORUS_ORIGEM, chave:process.env.OPENROUTER_API_KEY, registro:process.env.HORUS_REGISTRO });
 const servidor = createServer(async (req, res) => {
   if (req.headers.host !== `127.0.0.1:${servidor.address().port}`) return res.writeHead(403).end();
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cache-Control', 'no-store');
+  if (decidir && req.url === '/api/decidir') return decidir(req,res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   const caminho = arquivos.get(req.url);
   if (!caminho) return res.writeHead(404).end();

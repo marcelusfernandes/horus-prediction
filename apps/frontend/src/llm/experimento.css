@@ -85,3 +85,13 @@ body {
 .llm-loja:empty {
   display: none;
 }
+
+.origem-horus { font-size: .79rem; letter-spacing: .1em; color: #75324f; }
+.llm-acoes button:not(:disabled) { cursor:pointer; }
+.llm-acoes button:not(:disabled):hover { box-shadow: 0 0 0 3px #e7d9e2; }
+.llm, .llm * { box-sizing: border-box; }
+.llm { font-family: system-ui, sans-serif; }
+.llm :is(p, h1, h2, h3) { margin: 0; }
+.llm-cabecalho nav { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:.92rem; margin-bottom:12px; }
+.llm-fala { border-left:3px solid #75324f; padding-left:12px; color:#662440; }
+.llm-loja button { margin:4px 6px 0 0; }

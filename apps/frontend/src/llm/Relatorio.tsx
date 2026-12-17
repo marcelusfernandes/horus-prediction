@@ -48,8 +48,10 @@ function Registro({ passo, numero }: { passo: Passo; numero: number }) {
     <dl className="llm-origem">
       <dt>Modelo</dt>
       <dd>{decisao.modelo.trim() || 'Não informado'}</dd>
-      <dt>Revisão</dt>
+      <dt>{decisao.instante ? 'Via' : 'Revisão'}</dt>
       <dd>{decisao.revisao.trim() || 'Não informada'}</dd>
+      {decisao.instante && <><dt>Horário UTC</dt><dd>{decisao.instante.slice(0,19).replace('T',' ')}</dd></>}
+      {decisao.custo !== undefined && <><dt>Custo</dt><dd>US$ {decisao.custo.toFixed(6).replace('.',',')}</dd></>}
     </dl>
   </details>;
 }

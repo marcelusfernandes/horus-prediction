@@ -10,3 +10,4 @@ apps/frontend/dist/
 apps/frontend/dist-horus/
 apps/frontend/dist-llm/
 apps/frontend/.runtime-llm/
+apps/frontend/dist-openrouter/

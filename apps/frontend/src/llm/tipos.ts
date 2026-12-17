@@ -6,6 +6,8 @@ export type Decisao = {
   acao: string;
   modelo: string;
   revisao: string;
+  custo?: number;
+  instante?: string;
 };
 export type Passo = { antes: Tela; decisao: Decisao; depois: string };
 export type Entrada = { perfil: string; tarefa: string; tela: Tela; historico: Passo[] };

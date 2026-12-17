@@ -7,10 +7,13 @@ import { requisitosModelo } from './requisitos';
 import type { Passo, Resultado } from './tipos';
 import './experimento.css';
 
+import { remoto, gravado, escolher } from './openrouter';
+
 const variantes = ['normal', 'ambigua'] as const;
 const rotulo = { normal: 'Normal', ambigua: 'Ambígua' };
 type Variante = Resultado['variante'];
 const decidir: Decidir = async (entrada, sinal, progresso) => {
+  if (remoto) return escolher(entrada,sinal,progresso);
   const modelo = await import('./modelo');
   sinal.throwIfAborted();
   return modelo.decidir(entrada, sinal, progresso);
@@ -29,7 +32,7 @@ export function Experimento() {
   useEffect(() => () => controle.current?.abort(), []);
 
   async function iniciar() {
-    if (!consentimento || controle.current) return;
+    if ((!consentimento && !remoto) || controle.current) return;
     const execucao = new AbortController();
     controle.current = execucao;
     setResultados([]);
@@ -72,25 +75,26 @@ export function Experimento() {
 
   return <main className="llm">
     <header className="llm-cabecalho">
-      <nav aria-label="Modos de estudo"><a href="./controle.html">Abrir estudo com controle por regras</a></nav>
-      <h1>Percepção de frete com LLM</h1>
+      <nav aria-label="Modos de estudo">{gravado && <a href="./local.html">Novo teste com Qwen local</a>}<a href="./controle.html">Controle por regras</a></nav>
+      {remoto && <strong className="origem-horus">HORUS &nbsp; / &nbsp; OPENROUTER &nbsp; / &nbsp; GEMINI 4 CARBON</strong>}
+      <h1>{gravado ? 'Qual botão leva ao frete?' : 'Percepção de frete com LLM'}</h1>
       <p>Observe como o mesmo perfil consulta o frete em duas lojas com rótulos diferentes.</p>
     </header>
 
     <section className="llm-painel" aria-labelledby="llm-modelo">
-      <h2 id="llm-modelo">Antes de iniciar</h2>
-      <p><strong>Perfil.</strong> {perfil}</p>
-      <p><strong>Tarefa.</strong> {tarefa}</p>
-      <p>{requisitosModelo}</p>
+      <h2 id="llm-modelo">{gravado ? 'Estudo registrado' : 'Antes de iniciar'}</h2>
+      <p><strong>Perfil</strong> · {perfil}</p>
+      <p><strong>Tarefa</strong> · {tarefa}</p>
+      <p>{gravado ? 'Reveja as decisões reais do Gemini 4 Carbon nas duas lojas. A reprodução usa o registro do teste e não faz novas chamadas pagas.' : remoto ? 'O Gemini 4 Carbon receberá os dados fictícios desta simulação via OpenRouter. Cada decisão usa créditos de API.' : requisitosModelo}</p>
       <p>O modelo recebe somente o texto visível, as opções disponíveis e o histórico da própria sessão.
         Cada variante tem até {limiteTurnos} turnos.</p>
-      <label className="llm-consentimento">
+      {!remoto && <label className="llm-consentimento">
         <input type="checkbox" checked={consentimento} disabled={!!ativa}
           onChange={event => setConsentimento(event.target.checked)} />
         Autorizo o download dos arquivos necessários para rodar o modelo localmente.
-      </label>
+      </label>}
       <div className="llm-acoes">
-        <button type="button" disabled={!consentimento || !!ativa} onClick={() => void iniciar()}>Executar as duas variantes</button>
+        <button type="button" disabled={(!remoto && !consentimento) || !!ativa} onClick={() => void iniciar()}>{gravado ? 'Reproduzir as duas visitas' : 'Executar as duas variantes'}</button>
         {ativa && <button type="button" onClick={() => controle.current?.abort()}>Interromper execução</button>}
       </div>
     </section>
@@ -113,11 +117,18 @@ export function Experimento() {
               }} />
             {passo && <p>{passo.antes.opcoes.find(opcao => opcao.id === passo.decisao.acao)?.texto ?? passo.decisao.acao}
               {' · '}{passo.depois}</p>}
+            {remoto && passo && <p className="llm-fala">“{passo.decisao.percepcao}”</p>}
             {resultado && <p><strong>{{ sucesso: 'Sucesso', desistencia: 'Desistência', erro: 'Erro' }[resultado.status]}.</strong> {resultado.motivo}</p>}
           </section>;
         })}
       </div>
     </section>
+    {remoto && resultados.length === 2 && !ativa && <section className="llm-painel">
+      <h2>Comparação das visitas</h2>
+      {resultados.map(r => <p key={r.variante}><strong>{rotulo[r.variante]} · </strong>{r.passos.map(p => p.antes.opcoes.find(o => o.id === p.decisao.acao)?.texto ?? 'Desistir').join(' → ')}{' · '}{r.motivo}</p>)}
+      {resultados.every(r => r.status === 'sucesso') && <p>O mesmo perfil encontrou o frete nas duas lojas. Foram {resultados[0].passos.length} cliques na primeira e {resultados[1].passos.length} na segunda. Uma visita por versão permite levantar hipóteses, sem medir o efeito dos rótulos.</p>}
+      <p>Custo das decisões registradas · US$ {resultados.flatMap(r => r.passos).reduce((s,p) => s+(p.decisao.custo ?? 0),0).toFixed(6).replace('.', ',')}</p>
+    </section>}
     {resultados.length > 0 && <Relatorio resultados={resultados} />}
   </main>;
 }
