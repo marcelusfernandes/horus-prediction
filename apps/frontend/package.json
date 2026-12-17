@@ -8,6 +8,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "build:horus": "tsc --noEmit && node scripts/compilar-previa.mjs",
+    "build:llm": "tsc --noEmit && node scripts/compilar-llm.mjs",
+    "serve:llm": "node scripts/servir-llm.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa": "node tests/browser.mts"
