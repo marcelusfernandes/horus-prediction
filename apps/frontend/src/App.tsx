@@ -9,6 +9,7 @@ import { Sessions } from './features/Sessions';
 import { useSessionDrafts } from './features/useSessionDrafts';
 import { History } from './features/History';
 import { useCreation } from './features/useCreation';
+import { EstudoFrete } from './horus/EstudoFrete';
 
 export type HomeData = { profiles: Profile[]; sessions: SessionSummary[]; config: Configuration };
 const navigation = [
@@ -16,6 +17,7 @@ const navigation = [
   { href: '#/perfis', label: 'Perfis', icon: 'profiles' },
   { href: '#/sessoes', label: 'Sessões', icon: 'sessions' },
   { href: '#/historico', label: 'Histórico', icon: 'history' },
+  { href: '#/horus', label: 'Estudo de frete', icon: 'overview' },
 ] as const;
 
 export function App({ client = api }: { client?: ApiClient }) {
@@ -23,6 +25,9 @@ export function App({ client = api }: { client?: ApiClient }) {
   const [data, setData] = useState<HomeData>();
   const [error, setError] = useState<unknown>();
   const [revision, setRevision] = useState(0);
+  const [path, query] = route.split('?');
+  const section = path.split('/')[1] || '';
+  const estudoFrete = section === 'horus';
   const drafts = useSessionDrafts(client, (id, turn) => {
     setData(d => d ? { ...d, sessions: d.sessions.map(session => session.id === id ? { ...session, turnos: turn.turno } : session) } : d);
   });
@@ -47,14 +52,13 @@ export function App({ client = api }: { client?: ApiClient }) {
     window.scrollTo?.(0, 0);
   }, [route, !!data]);
   useEffect(() => {
+    if (estudoFrete) return;
     let active = true; setError(undefined);
     Promise.all([client.profiles(), client.sessions(), client.config()]).then(([profiles, sessions, config]) => {
       if (active) setData({ profiles, sessions: sessions.sort((a, b) => b.criada_em.localeCompare(a.criada_em)), config });
     }).catch(e => { if (active) setError(e); });
     return () => { active = false; };
-  }, [client, revision, route]);
-  const [path, query] = route.split('?');
-  const section = path.split('/')[1] || '';
+  }, [client, revision, route, estudoFrete]);
   const selectedProfileId = new URLSearchParams(query).get('perfil') ?? undefined;
   function profileCreated(profile: Profile, origin: string) {
     setData(d => d ? { ...d, profiles: [...d.profiles.filter(p => p.id !== profile.id), profile] } : d);
@@ -76,8 +80,8 @@ export function App({ client = api }: { client?: ApiClient }) {
         <div {...stylex.props(s.sideBottom)}><p {...stylex.props(s.eyebrow)}>Seu espaço de simulação</p><p>Perfis consistentes.<br />Interações rastreáveis.</p><a href="/">Abrir laboratório clássico ↗</a></div>
       </aside>
       <main id="main" tabIndex={-1} {...stylex.props(s.main)}>
-        <div {...stylex.props(s.topbar)}><span>WORKSPACE <span aria-hidden="true">/</span> <strong>Local</strong></span><span {...stylex.props(s.badge, data?.config.llm ? s.good : s.pink)}>{data ? data.config.llm ? 'Conversa disponível' : 'Modo manual disponível' : 'Conectando ao laboratório…'}</span></div>
-        <div {...stylex.props(s.stack)}>{[{ state: profileCreation, label: 'perfil', href: '#/perfis/novo' }, { state: sessionCreation, label: 'sessão', href: '#/sessoes/nova' }].filter(item => item.state.pending || item.state.uncertain).map(item => <p key={item.label} role="status" {...stylex.props(s.notice)}>Criação de {item.label} {item.state.pending ? 'em andamento' : 'com resultado incerto'} · <a href={item.href} {...stylex.props(s.link)}>Acompanhar criação de {item.label} →</a></p>)}{Object.entries(drafts.drafts).filter(([, draft]) => draft.pending || draft.uncertain).map(([id, draft]) => <p key={id} role="status" {...stylex.props(s.notice)}>{draft.pending ? 'Envio em andamento' : 'Envio com resultado incerto'} · <a href={`#/sessoes/${id}`} {...stylex.props(s.link)}>Acompanhar sessão {id.slice(-6)} →</a></p>)}{error ? <ErrorBox error={error} retry={() => setRevision(r => r + 1)} /> : !data ? <Loading /> : section === '' ? <Overview data={data} /> : section === 'perfis' ? <Profiles key={path} client={client} profiles={data.profiles} selectedId={path.split('/')[2]} creation={profileCreation} /> : section === 'sessoes' ? <Sessions client={client} profiles={data.profiles} sessions={data.sessions} sessionId={path.split('/')[2]} selectedProfile={selectedProfileId} config={data.config} drafts={drafts} creation={sessionCreation} /> : section === 'historico' ? <History client={client} sessions={data.sessions} sessionId={path.split('/')[2]} /> : <><PageHeading title="Página não encontrada" description="Este endereço não corresponde a uma área do workspace." /><LinkButton href="#/">Voltar ao início</LinkButton></>}</div>
+        <div {...stylex.props(s.topbar)}><span>WORKSPACE <span aria-hidden="true">/</span> <strong>Local</strong></span><span {...stylex.props(s.badge, data?.config.llm ? s.good : s.pink)}>{estudoFrete ? 'Loja de demonstração' : data ? data.config.llm ? 'Conversa disponível' : 'Modo manual disponível' : 'Conectando ao laboratório…'}</span></div>
+        <div {...stylex.props(s.stack)}>{[{ state: profileCreation, label: 'perfil', href: '#/perfis/novo' }, { state: sessionCreation, label: 'sessão', href: '#/sessoes/nova' }].filter(item => item.state.pending || item.state.uncertain).map(item => <p key={item.label} role="status" {...stylex.props(s.notice)}>Criação de {item.label} {item.state.pending ? 'em andamento' : 'com resultado incerto'} · <a href={item.href} {...stylex.props(s.link)}>Acompanhar criação de {item.label} →</a></p>)}{Object.entries(drafts.drafts).filter(([, draft]) => draft.pending || draft.uncertain).map(([id, draft]) => <p key={id} role="status" {...stylex.props(s.notice)}>{draft.pending ? 'Envio em andamento' : 'Envio com resultado incerto'} · <a href={`#/sessoes/${id}`} {...stylex.props(s.link)}>Acompanhar sessão {id.slice(-6)} →</a></p>)}{estudoFrete ? <EstudoFrete /> : error ? <ErrorBox error={error} retry={() => setRevision(r => r + 1)} /> : !data ? <Loading /> : section === '' ? <Overview data={data} /> : section === 'perfis' ? <Profiles key={path} client={client} profiles={data.profiles} selectedId={path.split('/')[2]} creation={profileCreation} /> : section === 'sessoes' ? <Sessions client={client} profiles={data.profiles} sessions={data.sessions} sessionId={path.split('/')[2]} selectedProfile={selectedProfileId} config={data.config} drafts={drafts} creation={sessionCreation} /> : section === 'historico' ? <History client={client} sessions={data.sessions} sessionId={path.split('/')[2]} /> : <><PageHeading title="Página não encontrada" description="Este endereço não corresponde a uma área do workspace." /><LinkButton href="#/">Voltar ao início</LinkButton></>}</div>
       </main>
     </div>
   </div>;

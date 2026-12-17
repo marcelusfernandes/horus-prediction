@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
@@ -17,4 +17,23 @@ it('mostra o workspace vazio do servidor e navega com links acessíveis', async 
   await userEvent.click(screen.getByRole('link', { name: 'Perfis' }));
   expect(await screen.findByRole('heading', { name: 'Perfis' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Perfis' }).getAttribute('aria-current')).toBe('page');
+});
+
+it('abre o estudo de frete mesmo sem consultar o laboratório', () => {
+  const hashOriginal = window.location.hash;
+  window.history.replaceState(null, '', '#/horus');
+  const client = createApi(server.base);
+  const perfis = vi.spyOn(client, 'profiles');
+  const sessoes = vi.spyOn(client, 'sessions');
+  const config = vi.spyOn(client, 'config');
+  try {
+    render(<App client={client} />);
+    expect(screen.getByRole('heading', { name: 'Estudo de frete' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Estudo de frete' }).getAttribute('aria-current')).toBe('page');
+    expect(perfis).not.toHaveBeenCalled();
+    expect(sessoes).not.toHaveBeenCalled();
+    expect(config).not.toHaveBeenCalled();
+  } finally {
+    window.history.replaceState(null, '', hashOriginal || '#/');
+  }
 });

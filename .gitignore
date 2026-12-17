@@ -7,3 +7,4 @@ __pycache__/
 sessoes/
 node_modules/
 apps/frontend/dist/
+apps/frontend/dist-horus/

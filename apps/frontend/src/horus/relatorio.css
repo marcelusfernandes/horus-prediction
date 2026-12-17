@@ -1,0 +1,96 @@
+.rel-frete {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.rel-frete h3,
+.rel-frete h4 {
+  margin: 0 0 0.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.rel-frete p {
+  color: var(--horus-muted);
+  font-size: 0.9375rem;
+}
+
+.rel-geral {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--horus-canvas);
+  border-inline-start: 4px solid var(--horus-accent);
+}
+
+.rel-taxa,
+.rel-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.rel-taxa strong {
+  color: var(--horus-accent);
+}
+
+.rel-geral strong {
+  font-size: 1.375rem;
+}
+
+.rel-recortes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+
+.rel-grupo,
+.rel-registro {
+  border-top: 1px solid var(--horus-line);
+  padding-block: 0.875rem;
+}
+
+.rel-caminho {
+  margin-top: 0.5rem;
+}
+
+.rel-frete a {
+  display: inline-block;
+  color: var(--horus-accent);
+  font-size: 0.9375rem;
+  text-underline-offset: 0.2em;
+  padding-block: 0.375rem;
+}
+
+.rel-frete a:hover,
+.rel-registro summary:hover {
+  background: var(--horus-tint);
+}
+
+.rel-registro {
+  scroll-margin-top: 1rem;
+}
+
+.rel-registro summary {
+  cursor: pointer;
+}
+
+.rel-registro[open] summary {
+  color: var(--horus-accent);
+  margin-bottom: 0.75rem;
+}
+
+.rel-registro ol {
+  padding-inline-start: 1.75rem;
+}
+
+.rel-registro li::marker {
+  font-weight: 700;
+  color: var(--horus-accent);
+}
+
+.rel-registro li + li {
+  margin-top: 0.75rem;
+}
