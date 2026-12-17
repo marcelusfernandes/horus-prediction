@@ -55,7 +55,6 @@ const statusTexto = {
 export function EstudoFrete() {
   const [estudo, setEstudo] = useState<Estudo>(exemplo);
   const [sessaoId, setSessaoId] = useState<string>();
-  const [ativaId, setAtivaId] = useState<string>();
   const [sessoes, setSessoes] = useState<Sessao[]>([]);
   const [estado, setEstado] = useState<'aguardando' | 'executando' | 'concluido' | 'interrompido'>('aguardando');
   const [mostrarRelatorio, setMostrarRelatorio] = useState(false);
@@ -66,9 +65,6 @@ export function EstudoFrete() {
   const executando = estado === 'executando';
   const resultados = sessoes.flatMap(sessao => sessao.resultado ? [sessao.resultado] : []);
   const selecionada = sessoes.find(sessao => sessao.participante.id === sessaoId);
-  const sessaoNaLoja = executando
-    ? sessoes.find(sessao => sessao.participante.id === ativaId)
-    : selecionada;
 
   useEffect(() => () => controle.current?.abort(), []);
   useEffect(() => {
@@ -113,16 +109,14 @@ export function EstudoFrete() {
     controle.current = execucao;
     flushSync(() => {
       setSessoes(novasSessoes);
+      setSessaoId(novasSessoes[0]?.participante.id);
       setMostrarRelatorio(false);
       setEstado('executando');
     });
     for (const sessao of novasSessoes) {
       if (execucao.signal.aborted) break;
       const { participante, raiz } = sessao;
-      flushSync(() => {
-        setAtivaId(participante.id);
-        setSessaoId(participante.id);
-      });
+      flushSync(() => setSessaoId(participante.id));
       const passos: Passo[] = [];
       const atualizar = (mudanca: Partial<Sessao>) => {
         setSessoes(atuais => atuais.map(item =>
@@ -145,7 +139,6 @@ export function EstudoFrete() {
       }
     }
     controle.current = null;
-    setAtivaId(undefined);
     setEstado(execucao.signal.aborted ? 'interrompido' : 'concluido');
   }
 
@@ -206,21 +199,26 @@ export function EstudoFrete() {
               Abrir relatório
             </button>}
           </div>
-          <ul className="horus-sessoes" aria-label="Participantes">
+          {executando && <small id="horus-selecao-sessoes">
+            A seleção manual fica disponível quando o estudo terminar ou for interrompido.
+          </small>}
+          <ul className="horus-sessoes" aria-label="Participantes"
+            aria-describedby={executando ? 'horus-selecao-sessoes' : undefined}>
             {sessoes.map(({ participante, resultado }, indice) => <li key={participante.id}>
-              <button type="button" aria-pressed={sessaoId === participante.id} onClick={() => setSessaoId(participante.id)}>
+              <button type="button" disabled={executando} aria-pressed={sessaoId === participante.id}
+                onClick={() => setSessaoId(participante.id)}>
                 <strong>{indice + 1}. {participante.perfil}</strong>
                 <span>{participante.regiao}</span>
                 <span className="horus-situacao">{resultado ? statusTexto[resultado.status]
                   : estado === 'interrompido' ? 'Interrompida'
-                  : ativaId === participante.id ? 'Em andamento' : 'Pendente'}</span>
+                  : executando && sessaoId === participante.id ? 'Em andamento' : 'Pendente'}</span>
               </button>
             </li>)}
           </ul>
           <section className="horus-sessao" aria-label="Sessão selecionada" hidden={!selecionada}>
-            {sessaoNaLoja && <h3>Loja · {sessaoNaLoja.participante.perfil} · {sessaoNaLoja.participante.regiao}</h3>}
+            {selecionada && <h3>Loja · {selecionada.participante.perfil} · {selecionada.participante.regiao}</h3>}
             {sessoes.map(sessao => <Loja key={sessao.participante.id} raiz={sessao.raiz}
-              visivel={sessao === sessaoNaLoja} />)}
+              visivel={sessao === selecionada} />)}
             {selecionada?.resultado && <p>{selecionada.resultado.motivo}</p>}
             {selecionada && selecionada.passos.length > 0 && <details key={selecionada.participante.id}>
               <summary>Passos de {selecionada.participante.id} ({selecionada.passos.length})</summary>

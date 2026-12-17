@@ -13,10 +13,11 @@ e scripts, e funciona sem servidor. Na interface existente, a tela fica em
 
 O exemplo começa com seis participantes, perfis Cauteloso e Prático e regiões
 Sudeste e Nordeste. É possível executar de 1 a 60 participantes por estudo.
-Ajuste a configuração, inicie o estudo e acompanhe os passos
-de cada sessão. No relatório, selecione um participante para abrir seu motivo e
-as evidências registradas. O progresso fica na página até recarregar ou iniciar
-outra execução.
+Ajuste a configuração e inicie o estudo para acompanhar a loja e os passos da
+sessão ativa. A seleção manual fica disponível quando o estudo terminar ou for
+interrompido. No relatório, selecione um participante para abrir seu motivo e as
+evidências registradas. O progresso fica na página até recarregar ou iniciar outra
+execução.
 
 A prévia roda na loja de demonstração incluída em `demo://loja`. Cada participante
 usa uma sessão local com uma raiz própria da loja. Nenhuma compra é concluída e
