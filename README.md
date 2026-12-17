@@ -1,6 +1,31 @@
-# Synthetic Users — Research Tests Lab (PHB Framework)
+# Horus Prediction
 
-Este repositório é um **laboratório de research tests** da metodologia **PHB (Parameterized Hierarchical Behavior Framework)**, apresentada no artigo [Synthetic Users: From static personas to emergent dynamic behavior](https://medium.com/design-bootcamp/synthetic-users-from-static-personas-to-emergent-dynamic-behavior-ae7237a8ae71) (Marcelus Fernandes, Bootcamp, jan/2026).
+O objetivo é observar como diferentes perfis percorrem uma interface e onde encontram dificuldades.
+Quem conduz o estudo escolhe perfis, quantidade de participantes, distribuição por região, URL e tarefa.
+O relatório deve mostrar o que aconteceu em cada sessão e quais hipóteses de usabilidade vale investigar.
+
+**Base disponível** — criação de perfis, sessões, motor comportamental PHB, histórico e interface React.
+A geração em lote, a navegação autônoma por URL e a síntese de evidências fazem parte do
+[primeiro marco](https://github.com/marcelusfernandes/horus-prediction/milestones).
+
+## Exemplo de estudo planejado
+
+Em uma loja de demonstração, simular seis participantes, três do Norte e três do Sul,
+distribuídos entre compradores novos e recorrentes. A tarefa é descobrir o custo do frete
+sem finalizar a compra. O relatório deve distinguir quem encontrou o preço, quem desistiu
+e quais sessões tiveram falha técnica, com links para os passos de cada tentativa.
+As percepções são simuladas. Para inferir o comportamento de pessoas reais, valide as hipóteses
+com pesquisa de campo.
+
+## Origem e desenvolvimento
+
+A [base experimental](https://github.com/marcelusfernandes/synthetic-users/tree/5faa43179b69bd9a4e93eeab63e837ec9a416840)
+foi importada sem histórico Git. Consulte o [fluxo com Relentless](docs/relentless.md) antes de contribuir.
+Os experimentos abaixo documentam a base de pesquisa que deu origem ao projeto.
+
+## Laboratório de pesquisa PHB
+
+O projeto original é um **laboratório de pesquisa** da metodologia **PHB (Parameterized Hierarchical Behavior Framework)**, apresentada no artigo [Synthetic Users: From static personas to emergent dynamic behavior](https://medium.com/design-bootcamp/synthetic-users-from-static-personas-to-emergent-dynamic-behavior-ae7237a8ae71) (Marcelus Fernandes, Bootcamp, jan/2026).
 
 Usuários Sintéticos são representações simuladas de consumidores reais, operados por agents com **MCP (Model Context Protocol)**. Aqui eles são usados em experimentos de pesquisa — testes de usabilidade, benchmarks e entrevistas simuladas — que investigam hipóteses de produto **e** validam a própria metodologia a cada teste (consistência, rastreabilidade, emergência). Ver [`testes/`](testes/) para o ciclo completo de experimento.
 
@@ -116,20 +141,8 @@ A consistência entre as três camadas valida se o agente opera dentro dos parâ
 
 ## Rodar e validar o motor v3
 
-`make test` roda tudo — o motor (`phb/test_engine_v3.py`) e o que `app/tests`
-adicionar, servidor real, nada mockado. É o mesmo comando que o CI e o
-`negative-control` do loop rodam.
-
-Para desenvolver este repositório com o loop Codex, consulte
-[`docs/codex.md`](docs/codex.md). O guia não inicia nem retoma objetivos automaticamente;
-cada execução depende do pedido e das permissões do objetivo no GitHub.
-
-O [core da experiência — M3](docs/core-experiencia.md) está planejado no
-[objetivo #23](https://github.com/marcelusfernandes/synthetic-users/issues/23):
-perfis, sessões, conversa/modo manual e histórico, com frontend React/TypeScript/StyleX
-separado e motor Python preservado. A [proposta visual autocontida](docs/experiencia-produto-phb.html)
-é navegável; o novo front ainda não foi implementado. O
-[contrato HTTP atual](contracts/http-atual.md) orienta essa construção.
+`make test` valida motor, aplicação, tipos, testes de interface e compilação.
+Consulte o [contrato HTTP](contracts/http-atual.md) e o [guia da interface](docs/core-experiencia.md).
 
 ```bash
 make test                            # motor + app/tests
