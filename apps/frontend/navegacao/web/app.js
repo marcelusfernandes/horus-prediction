@@ -39,6 +39,7 @@ function mostrar(e){
     criar('h3','Participante '+e.id+' · '+e.regiao,artigo);
     criar('p',e.perfil,artigo);
   }
+  if(e.tipo==='origem')criar('p','Site da visita · '+e.origem,artigo);
   if(e.tipo==='passo'){
     const div=criar('div','',artigo,'passo');
     criar('strong','Decisão '+e.numero+' · '+(e.rotulo||(e.acao==='FIM'?'Concluir':'Desistir')),div);
@@ -78,7 +79,7 @@ $('form').onsubmit=async ev=>{
   try{
     if(!$('acesso').hidden) autenticar(await (await enviar('entrar',{senha:$('senha').value},signal)).json());
     const r=await enviar('estudo',d,signal);
-    iniciou=true;terminou=false;linhas=[{tipo:'configuracao',...d}];
+    iniciou=true;terminou=false;linhas=[{tipo:'configuracao',...d,url:url.split(/[?#]/)[0]}];
     $('visitas').replaceChildren();$('relatorio').hidden=false;$('parar').hidden=false;$('baixar').hidden=true;
     $('status').textContent='Abrindo a página…';$('resumo').textContent=d.tarefa;
     $('relatorio').focus();$('relatorio').scrollIntoView({block:'start'});

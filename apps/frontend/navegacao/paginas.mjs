@@ -1,11 +1,11 @@
-import { resolve4 } from 'node:dns/promises';
+import { Resolver } from 'node:dns/promises';
 import { get } from 'node:https';
 import { networkInterfaces } from 'node:os';
 import { isIP } from 'node:net';
 import ipaddr from 'ipaddr.js';
 import { parse } from 'parse5';
 
-const proprios = new Set(Object.values(networkInterfaces()).flat().map(i=>i.address));
+const proprios = new Set(Object.values(networkInterfaces()).flat().map(i=>ipaddr.parse(i.address).toString()));
 export function publico(ip) {
   return isIP(ip) === 4 && ipaddr.parse(ip).range() === 'unicast' && !proprios.has(ip)
     && ip !== '168.63.129.16' && !ip.startsWith('192.88.99.');
@@ -23,13 +23,37 @@ export function destino(valor, anterior) {
   u.hash='';
   return u;
 }
-async function baixar(u, signal) {
-  const ips = await resolve4(u.hostname).catch(()=>[]);
-  if (!ips.length || !ips.every(publico)) throw Error('O domínio não resolveu para endereços IPv4 públicos permitidos.');
-  const ip=ips[0];
+export function selecionarIPv4(v4,v6) {
+  // Apenas IPv4 será usado na conexão. Recusar respostas DNS mistas mesmo assim.
+  const global=ip=>isIP(ip)===6 && /^[23]/.test(ip) &&
+    ipaddr.parse(ip).range()==='unicast' && !proprios.has(ipaddr.parse(ip).toString());
+  if (!v4.length || !v4.every(publico) || !v6.every(global))
+    throw Error('O domínio não tem IPv4 público ou inclui um endereço não permitido.');
+  return v4[0];
+}
+
+async function resolver(host,signal) {
+  signal.throwIfAborted();
+  const dns=new Resolver({timeout:2500,tries:2});
+  const cancelar=()=>dns.cancel();
+  signal.addEventListener('abort',cancelar,{once:true});
+  try {
+    const [v4,v6]=await Promise.all([dns.resolve4(host),dns.resolve6(host).catch(e=>{
+      if(e.code==='ENODATA') return [];
+      throw e;
+    })]).catch(()=>{throw Error('Não foi possível validar o DNS do site.');});
+    return selecionarIPv4(v4,v6);
+  } finally {
+    signal.removeEventListener('abort',cancelar);
+    cancelar();
+  }
+}
+export async function baixar(u,signal,consultar=resolver,requisitar=get) {
+  const ip=await consultar(u.hostname,signal);
   signal.throwIfAborted();
   const res=await new Promise((ok,erro)=>{
-    const req=get(u,{agent:false,signal,family:4,autoSelectFamily:false,
+    const req=requisitar(u,{agent:false,signal,family:4,autoSelectFamily:false,
+      method:'GET',servername:u.hostname,rejectUnauthorized:true,
       lookup:(_host,_opts,cb)=>cb(null,ip,4),
       headers:{Accept:'text/html,application/xhtml+xml','Accept-Encoding':'identity','User-Agent':'HorusPrediction/1.0 (usability study)'}},ok);
     req.on('error',erro);
@@ -85,10 +109,15 @@ export function extrair(html,url) {
   if(texto.length<30&&!links.length) throw Error('Quase não há texto no HTML. A página pode exigir JavaScript ou login.');
   return {url:url.href,titulo:titulo||url.hostname,texto,links};
 }
-export async function abrir(valor, sinal, ler=baixar) {
+export async function abrir(valor, sinal, ler=baixar, origem) {
   let url=destino(valor);
   const limite=AbortSignal.any([sinal,AbortSignal.timeout(14000)]);
+  const vistos=new Set();
   for(let i=0;i<=4;i++){
+    limite.throwIfAborted();
+    if(origem && url.origin!==origem) throw Error('Link fora da origem inicial.');
+    if(vistos.has(url.href)) throw Error('Ciclo de redirecionamentos.');
+    vistos.add(url.href);
     let pagina;
     try { pagina=await ler(url,limite); }
     catch(e) {
@@ -98,9 +127,9 @@ export async function abrir(valor, sinal, ler=baixar) {
     }
     if(!pagina.redirecionar) return extrair(pagina.html,url);
     const alvo=new URL(pagina.redirecionar,url);
-    if(alvo.hostname!==url.hostname && !(i===0 && alvo.hostname==='www.'+url.hostname))
+    if(alvo.hostname!==url.hostname && !(i===0 && !origem && alvo.hostname==='www.'+url.hostname))
       throw Error('O site redirecionou para outro domínio. Informe a URL final diretamente.');
-    url=destino(alvo.href);
+    url=destino(alvo.href,origem ? url : undefined);
   }
   throw Error('O site redirecionou muitas vezes.');
 }

@@ -3,7 +3,7 @@ import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {JSDOM} from 'jsdom';
-import {abrir,destino,publico,extrair} from './paginas.mjs';
+import {abrir,destino,publico,extrair,selecionarIPv4,baixar} from './paginas.mjs';
 import {validar,criarMotor,preparar,interpretar,modelo,estudar} from './estudo.mjs';
 
 const url='https://www.exemplo.org/';
@@ -72,4 +72,52 @@ test('visitas independentes, carga do link escolhido e relatório por participan
     expect(el('status').textContent).toContain('2 de 2');
     expect(el('visitas').querySelectorAll('.passo').length).toBe(4);
   }finally{w.close();}
+});
+
+test('recusa DNS misto, inclusive IPv6 mapeado, mesmo usando somente IPv4',()=>{
+  const ok=['1.1.1.1'];
+  expect(selecionarIPv4(ok,['2606:4700:4700::1111'])).toBe(ok[0]);
+  expect(()=>selecionarIPv4([...ok,'127.0.0.1'],[])).toThrow();
+  for(const ip of ['::1','fd00::1','::ffff:1.1.1.1','fe80::1','2001:db8::1'])
+    expect(()=>selecionarIPv4(ok,[ip])).toThrow();
+});
+test('permite www apenas na primeira página e recusa a mudança antes de qualquer outra conexão',async()=>{
+  const alvo='https://www.exemplo.org/pagina';
+  const ler=vi.fn(async u=>u.href===alvo?{html:'<p>Esta é uma página para testar a origem inicial.</p>'}:{redirecionar:alvo});
+  const sinal=new AbortController().signal;
+  expect((await abrir('https://exemplo.org/',sinal,ler)).url).toBe(alvo);
+  ler.mockClear();
+  await expect(abrir('https://exemplo.org/link',sinal,ler,'https://exemplo.org')).rejects.toThrow();
+  expect(ler).toHaveBeenCalledTimes(1);
+  ler.mockClear();
+  await expect(abrir(alvo,sinal,ler,'https://exemplo.org')).rejects.toThrow();
+  expect(ler).not.toHaveBeenCalled();
+});
+test('rejeita ciclo e cancelamento antes de nova conexão',async()=>{
+  const ler=vi.fn(async()=>({redirecionar:url}));
+  await expect(abrir(url,new AbortController().signal,ler)).rejects.toThrow('Ciclo');
+  await expect(abrir(url,AbortSignal.abort(),ler)).rejects.toThrow();
+  expect(ler).toHaveBeenCalledTimes(1);
+});
+test('requisição isolada, TLS verificado e corpo limitado mesmo sem Content-Length',async()=>{
+  const destruir=vi.fn();
+  const requisitar=vi.fn((u,opts,ok)=>{
+    expect(opts).toMatchObject({method:'GET',agent:false,servername:'www.exemplo.org',rejectUnauthorized:true});
+    expect(Object.keys(opts.headers).sort()).toEqual(['Accept','Accept-Encoding','User-Agent']);
+    opts.lookup(u.hostname,{},(err,ip,familia)=>expect([err,ip,familia]).toEqual([null,'1.1.1.1',4]));
+    ok({socket:{remoteAddress:'1.1.1.1'},statusCode:200,headers:{'content-type':'text/html'},destroy:destruir,
+      async *[Symbol.asyncIterator](){yield Buffer.alloc(2_000_001);}});
+    return {on:vi.fn()};
+  });
+  await expect(baixar(new URL(url),new AbortController().signal,async()=>'1.1.1.1',requisitar)).rejects.toThrow('2 MB');
+  expect(destruir).toHaveBeenCalledOnce();
+});
+test('erros técnicos não contam como desistência e relatório não expõe a consulta',async()=>{
+  const eventos=[];
+  const visitar=vi.fn().mockResolvedValueOnce({...tela,url:url+'?busca=omitida'}).mockRejectedValue(new Error('Página indisponível'));
+  const motor={saldo:()=>({restam:10,gasto:0}),decidir:async({dados})=>interpretar(resposta(),dados)};
+  await estudar(validar(config),motor,new AbortController().signal,e=>eventos.push(e),visitar);
+  expect(eventos.find(e=>e.tipo==='origem').origem).toBe('https://www.exemplo.org');
+  expect(eventos.find(e=>e.tipo==='fim').motivo).toContain('Interrompido');
+  expect(JSON.stringify(eventos)).not.toContain('omitida');
 });

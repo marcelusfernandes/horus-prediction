@@ -78,6 +78,7 @@ export function criarMotor(arquivo,chave,chamar=fetch) {
   }
   return {saldo,decidir};
 }
+const semConsulta=url=>url.split('?')[0];
 export async function estudar(estudo,motor,sinal,enviar,visitar=abrir){
   for(const pessoa of estudo.pessoas){
     sinal.throwIfAborted();
@@ -88,6 +89,8 @@ export async function estudar(estudo,motor,sinal,enviar,visitar=abrir){
     try {
       evento({tipo:'andamento',texto:'Lendo a página inicial…'});
       tela=await visitar(estudo.url,sinal);
+      const origem=new URL(tela.url).origin;
+      evento({tipo:'origem',origem});
       for(let i=1;i<=estudo.turnos;i++){
         vistos.add(tela.url);
         const pedido=preparar(pessoa,estudo.tarefa,tela,historico);
@@ -96,17 +99,17 @@ export async function estudar(estudo,motor,sinal,enviar,visitar=abrir){
         const d=await motor.decidir(pedido,sinal);
         modeloFalhou=false;
         const link=tela.links[Number(d.acao.slice(1))-1];
-        evento({tipo:'passo',numero:i,url:tela.url,titulo:tela.titulo,observacao:pedido.dados.texto,
+        evento({tipo:'passo',numero:i,url:semConsulta(tela.url),titulo:tela.titulo,observacao:pedido.dados.texto,
           opcoes:Object.values(pedido.dados.links),rotulo:link?.texto, ...d,...motor.saldo()});
         if(d.acao==='FIM'){motivo=d.confirmado?'Objetivo indicado com evidência':'Conclusão sem trecho confirmado';break;}
         if(d.acao==='SAIR'){motivo='Desistência';break;}
         if(!link||vistos.has(link.url)){motivo='Caminho repetido';break;}
         historico.push(link.texto);
         evento({tipo:'andamento',texto:'Abrindo “'+link.texto+'”…'});
-        const nova=await visitar(link.url,sinal);
+        const nova=await visitar(link.url,sinal,undefined,origem);
         if(new URL(nova.url).origin!==new URL(tela.url).origin) throw Error('O link redirecionou para fora do site.');
         tela=nova;
-        evento({tipo:'visita',url:tela.url,titulo:tela.titulo});
+        evento({tipo:'visita',url:semConsulta(tela.url),titulo:tela.titulo});
         if(vistos.has(tela.url)){motivo='Caminho repetido';break;}
       }
     } catch(e) {

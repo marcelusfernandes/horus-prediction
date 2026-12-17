@@ -127,3 +127,10 @@ de conteúdo, até 30 rótulos e contexto da sessão. Ele escolhe o identificado
 um link, a conclusão ou a desistência. O relatório verifica a existência textual
 da citação, sem validar semanticamente a conclusão. Baixe o relatório antes de
 fechar a página. O navegador perde o relatório ao sair ou recarregar.
+
+O servidor valida os registros IPv4 e IPv6 antes de cada conexão e fixa um IPv4
+público validado. Só o primeiro redirecionamento da página inicial pode acrescentar
+`www.`. Após a primeira leitura, cada participante mantém a origem HTTPS efetiva
+para o resto da visita. O relatório mostra essa origem e omite parâmetros de
+consulta nas URLs. Quando a página depende desses parâmetros, o link no relatório
+pode abrir uma versão diferente. Nunca use URLs de acesso privado.
