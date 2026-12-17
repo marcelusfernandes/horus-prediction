@@ -62,7 +62,7 @@ const servidor = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (decidir && req.url === '/api/decidir') return decidir(req,res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
-  const caminho = arquivos.get(req.url);
+  const caminho = arquivos.get(req.url.split('?')[0]);
   if (!caminho) return res.writeHead(404).end();
   try {
     const info = await stat(caminho);
