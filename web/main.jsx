@@ -217,16 +217,21 @@ function Config({ form, set, run, saldo, busy }) {
               </div>
             </label>
             {exlab ? (
-              <p className="good">O agente vai ler a tarefa no protótipo do Exlab.</p>
+              <p className="good">Exlab · O agente lê a tarefa, observa a tela, clica e rola o protótipo.</p>
             ) : (
               <label className="field">
                 Tarefa
                 <textarea
                   required
                   maxLength={240}
-                  placeholder="Ex. Descubra quanto custa a entrega para sua cidade."
+                  placeholder="Ex. Encontre o prazo de devolução."
                   {...texto('tarefa')}
                 />
+                {f.url.trim() && (
+                  <small>
+                    Site público · Apenas texto e links do mesmo site. Sem login, formulários ou JavaScript.
+                  </small>
+                )}
               </label>
             )}
           </section>

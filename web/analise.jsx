@@ -161,10 +161,7 @@ function Parametros({ t }) {
 function Pessoa({ p, ativo, exlab, fotos, inicial, anotar }) {
   const [numero, selecionar] = useState(inicial);
   const t = p.turnos.find((t) => t.numero === numero) || p.turnos.at(-1);
-  const ultimaFoto = Object.keys(fotos)
-    .filter((key) => key.startsWith(p.id + '-'))
-    .at(-1);
-  const foto = !numero && ativo && ultimaFoto ? fotos[ultimaFoto] : fotos[p.id + '-' + t?.numero];
+  const foto = t && fotos[p.id + '-' + t.numero];
   return (
     <div className="detail">
       <div className="identity">
@@ -224,16 +221,17 @@ function Pessoa({ p, ativo, exlab, fotos, inicial, anotar }) {
       {foto && (
         <details className="info" open={ativo}>
           <summary>
-            Tela do protótipo
+            Tela da decisão {t.numero}
             <ChevronDown />
           </summary>
-          <img src={foto} alt="Tela vista pelo agente" />
+          <img src={foto} alt={`Tela vista por ${nome(p)} na decisão ${t.numero}`} />
         </details>
       )}
       {t && (
         <div className="decision">
           <div className="flex">
             <h3>Decisão {t.numero}</h3>
+            {!ativo && !p.fim && <small>Participação parcial. Achados indisponíveis.</small>}
             {anotar && (
               <button className="link" onClick={() => anotar({ pessoa: p.id, turno: t.numero })}>
                 + Achado
@@ -286,12 +284,12 @@ function Pessoa({ p, ativo, exlab, fotos, inicial, anotar }) {
               <ChevronDown />
             </summary>
             {[
-              t.objetivo,
+              t.objetivo && 'Interpretação da persona · ' + t.objetivo,
               t.duvida,
               t.leitura?.evidencia,
               t.evidencia,
               t.criterioDigital,
-              t.observacao,
+              t.observacao && (exlab ? 'Enunciado observado · ' : 'Texto da página · ') + t.observacao,
               t.opcoes?.join(' · '),
               t.modelo + ' · ' + moeda(t.custo),
             ].map((v, i) => v && <p key={i}>{v}</p>)}
@@ -303,9 +301,17 @@ function Pessoa({ p, ativo, exlab, fotos, inicial, anotar }) {
 }
 export function Analise({ doc, ativo, parar, fotos, atividade = {}, salvo, membro, destino, reutilizar }) {
   const [alvo, anotar] = useState(null),
-    [tab, aba] = useState(destino ? 'perfis' : 'geral'),
+    [tab, aba] = useState(destino?.aba || (destino ? 'perfis' : 'geral')),
     [foco, ver] = useState(destino ? { id: destino.pessoa, numero: destino.turno } : { id: 1 });
   const { participantes: pp, configuracao: c, totais: s, simultaneidade: sim, inicio } = doc;
+  const enunciados = c.exlab
+    ? [...new Set(pp.flatMap((p) => p.turnos.map((t) => t.observacao?.trim()).filter(Boolean)))]
+    : [];
+  const tarefa = !c.exlab
+    ? c.tarefa
+    : enunciados.length > 1
+      ? 'Os enunciados variam. Confira a tarefa em cada decisão.'
+      : enunciados[0] || (ativo ? 'Aguardando a leitura do Exlab.' : 'Enunciado não registrado.');
   const atual = pp.find((p) => p.id === foco.id) || pp[0];
   const achados = doc.eventos.filter(
     (e) =>
@@ -447,7 +453,7 @@ export function Analise({ doc, ativo, parar, fotos, atividade = {}, salvo, membr
             <div className="surface insights">
               <h2>Tarefa</h2>
               <small>{[c.projeto, c.versao, inicio?.autor].filter(Boolean).join(' · ')}</small>
-              <p>{pp.find((p) => p.turnos[0]?.objetivo)?.turnos[0].objetivo || c.tarefa}</p>
+              <p>{tarefa}</p>
               <small>{inicio?.navegador}</small>
               <details className="plan">
                 <summary>Plano e execução</summary>
@@ -484,7 +490,7 @@ export function Analise({ doc, ativo, parar, fotos, atividade = {}, salvo, membr
             exlab={c.exlab}
             fotos={fotos}
             anotar={
-              salvo && inicio?.execucao && membro && membro.papel !== 'leitura'
+              salvo && atual.fim && inicio?.execucao && membro && membro.papel !== 'leitura'
                 ? (a) => {
                     anotar(a);
                     aba('achados');

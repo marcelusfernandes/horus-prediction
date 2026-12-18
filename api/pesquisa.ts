@@ -64,7 +64,9 @@ function rascunho(d: Entrada) {
     editou: true,
   };
 }
-function nota(d: Entrada, doc: ReturnType<typeof consolidar>) {
+type Documento = ReturnType<typeof consolidar>;
+const assinatura = (turno: unknown) => createHash('sha256').update(JSON.stringify(turno)).digest('hex');
+function nota(d: Entrada, doc: Documento) {
   const p = doc.participantes.find((p) => p.id === d.pessoa);
   const t = p?.turnos.find((t) => t.numero === d.turno);
   const prioridade = texto(d.prioridade, 12),
@@ -75,10 +77,12 @@ function nota(d: Entrada, doc: ReturnType<typeof consolidar>) {
     !['Em revisão', 'Validado', 'Descartado', 'Resolvido'].includes(estado)
   )
     throw Error();
+  // Após fim, consolidar ignora novos eventos desta persona, inclusive em rodadas parciais.
+  if (!p?.fim) return 409 as const;
   return {
-    pessoa: p!.id,
+    pessoa: p.id,
     turno: t.numero,
-    assinatura: createHash('sha256').update(JSON.stringify(t)).digest('hex'),
+    assinatura: assinatura(t),
     titulo: texto(d.titulo, 140, true),
     acao: texto(d.acao, 320, true),
     responsavel: texto(d.responsavel, 64),
@@ -92,7 +96,7 @@ type Registro = {
   quando: string;
   revisao: number;
   estudo?: string;
-  dados: ReturnType<typeof nota> | ReturnType<typeof rascunho>;
+  dados: Exclude<ReturnType<typeof nota>, 409> | ReturnType<typeof rascunho>;
 };
 export function pesquisa(pasta: string, ler: (id: string) => unknown[]) {
   mkdirSync(pasta, { recursive: true, mode: 0o700 });
@@ -103,14 +107,58 @@ export function pesquisa(pasta: string, ler: (id: string) => unknown[]) {
       .sort();
   const diario = nomes().map((n) => JSON.parse(readFileSync(join(pasta, n), 'utf8')) as Registro);
   const atuais = new Map(diario.map((r) => [r.id, r]));
+  // Não altera o diário. Reutiliza cada documento apenas durante esta consulta.
+  function conferir(registros: Registro[]) {
+    const docs = new Map<string, Documento | null>();
+    return registros.map((r) => {
+      const a = r.dados;
+      if (!r.estudo || !('assinatura' in a)) return r;
+      if (!docs.has(r.estudo)) {
+        try {
+          docs.set(r.estudo, consolidar(ler(r.estudo)));
+        } catch {
+          docs.set(r.estudo, null);
+        }
+      }
+      const p = docs.get(r.estudo)?.participantes.find((p) => p.id === a.pessoa);
+      const t = p?.turnos.find((t) => t.numero === a.turno);
+      if (p?.fim && t && assinatura(t) === a.assinatura) return r;
+      const alerta = p?.fim && t ? 'Evidência alterada' : 'Evidência indisponível';
+      return {
+        ...r,
+        dados: {
+          ...a,
+          estadoOriginal: a.estado,
+          estado: a.estado === 'Descartado' ? a.estado : alerta,
+          alerta,
+        },
+      };
+    });
+  }
   function gravar(d: Entrada, m: Membro, estudo?: string) {
-    const dados = estudo ? nota(d, consolidar(ler(estudo))) : rascunho(d);
     const anterior = typeof d.registro === 'string' ? atuais.get(d.registro) : undefined;
     if (
       d.registro !== undefined &&
       (!anterior || anterior.estudo !== estudo || anterior.revisao !== d.revisao)
     )
       return 409;
+    // O descarte preserva o vínculo original mesmo quando a fonte já mudou ou não existe mais.
+    const descartar =
+      estudo &&
+      anterior &&
+      'assinatura' in anterior.dados &&
+      d.estado === 'Descartado' &&
+      anterior.dados.turno === d.turno &&
+      anterior.dados.pessoa === d.pessoa &&
+      'alerta' in conferir([anterior])[0]!.dados
+        ? anterior.dados
+        : null;
+    const dados = descartar
+      ? { ...descartar, estado: 'Descartado', acao: texto(d.acao, 320, true) }
+      : estudo
+        ? nota(d, consolidar(ler(estudo)))
+        : rascunho(d);
+    if (dados === 409) return 409;
     if ('estado' in dados) {
       if (
         anterior &&
@@ -144,7 +192,7 @@ export function pesquisa(pasta: string, ler: (id: string) => unknown[]) {
   }
   return {
     gravar,
-    listar: () => [...atuais.values()].sort((a, b) => b.quando.localeCompare(a.quando)),
-    historico: (id: string) => diario.filter((r) => r.estudo === id),
+    listar: () => conferir([...atuais.values()]).sort((a, b) => b.quando.localeCompare(a.quando)),
+    historico: (id: string) => conferir(diario.filter((r) => r.estudo === id)),
   };
 }

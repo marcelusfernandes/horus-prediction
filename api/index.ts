@@ -7,7 +7,7 @@ import { sortear, instrumentar } from './motor/personalidade.mjs';
 import { criarMotor, estudar, validar } from './motor/estudo.mjs';
 import { estudarExlab, validarExlab } from './motor/exlab.mjs';
 import { pesquisa, plano, type Membro } from './pesquisa.ts';
-import { arquivos } from './arquivo.mjs';
+import { arquivos, serializar } from './arquivo.mjs';
 import { resumoEstudo } from '../shared/dados.mjs';
 
 type Evento = { tipo: string; [nome: string]: unknown };
@@ -207,7 +207,13 @@ export function servidor(c: Config, executar = estudarExlab) {
       if (path === '/api/achado' && (!d.id || typeof d.id !== 'string')) return erro(400, 'Estudo inválido.');
       try {
         const r = acervo.gravar(d, membro, path === '/api/achado' ? d.id : undefined);
-        if (r === 409) return erro(409, 'O registro mudou. Reabra o estudo antes de editar.');
+        if (r === 409)
+          return erro(
+            409,
+            path === '/api/achado'
+              ? 'Aguarde o fim da participação e reabra o estudo para conferir a versão atual.'
+              : 'O rascunho mudou. Reabra a versão atual antes de editar.',
+          );
         if (r === 403) return erro(403, 'Apenas revisores podem alterar a validação.');
         return json(res, 200, r);
       } catch (e) {
@@ -280,14 +286,7 @@ export function servidor(c: Config, executar = estudarExlab) {
           salvar = null;
         }
       if (e.tipo === 'concluido') e.arquivado = !!salvar;
-      if (!res.destroyed)
-        res.write(
-          JSON.stringify(e, (_, v) =>
-            privado && typeof v === 'string' && e.tipo !== 'captura'
-              ? v.replaceAll(privado, '[convite oculto]')
-              : v,
-          ) + '\n',
-        );
+      if (!res.destroyed) res.write(serializar(e, privado) + '\n');
     };
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
     try {

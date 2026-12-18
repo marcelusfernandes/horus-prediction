@@ -1,5 +1,42 @@
 import { mkdirSync, readdirSync, writeFileSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
+// Campos gerados pelo servidor, pelo motor determinístico ou selecionados de enumerações.
+// O texto livre, inclusive em listas, e as URLs são protegidos por padrão.
+const estruturais = new Set([
+  'tipo',
+  'execucao',
+  'semente',
+  'versaoMotor',
+  'fase',
+  'etapa',
+  'telaId',
+  'telaApos',
+  'evento',
+  'clareza',
+  'esforco',
+  'intensidade',
+  'digitalizacao',
+  'origemDigital',
+  'modoDigital',
+]);
+export function serializar(evento, privado, espacos) {
+  return JSON.stringify(
+    evento,
+    function (campo, valor) {
+      if (!privado || typeof valor !== 'string') return valor;
+      if (
+        estruturais.has(campo) ||
+        (campo === 'resultado' && ['success', 'wrong', 'gave_up'].includes(valor)) ||
+        (campo === 'acao' && /^(?:L[0-9]+|FIM|AJUDA|PARAR|SAIR|SUBIR|DESCER)$/.test(valor)) ||
+        (campo === 'imagem' && this.tipo === 'captura') ||
+        (campo === 'url' && this.tipo === 'configuracao' && this.exlab)
+      )
+        return valor;
+      return valor.replaceAll(privado, '[convite oculto]');
+    },
+    espacos,
+  );
+}
 const valido = /^\d{13}-[a-f0-9]{16}$/;
 export function arquivos(pasta) {
   mkdirSync(pasta, { recursive: true, mode: 0o700 });
@@ -42,11 +79,7 @@ export function arquivos(pasta) {
       return (e) => {
         if (['andamento', 'captura'].includes(e.tipo)) return;
         linhas.push(e);
-        const texto = JSON.stringify(
-          linhas,
-          (_, v) => (typeof v === 'string' && privado ? v.replaceAll(privado, '[convite oculto]') : v),
-          2,
-        );
+        const texto = serializar(linhas, privado, 2);
         const destino = caminho(id);
         writeFileSync(destino + '.tmp', texto, { mode: 0o600 });
         renameSync(destino + '.tmp', destino);

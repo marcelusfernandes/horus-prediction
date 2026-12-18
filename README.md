@@ -24,6 +24,13 @@ npm run build
 
 Não publique o ZIP, credenciais, arquivos de execução ou o código dos componentes no repositório. O teste de interface requer o build. Os testes automáticos da raiz não chamam serviços pagos.
 
+Com `HORUS_TESTAR_IANA=1 npm test`, a API também abre a página pública da IANA, segue um link real e verifica a evidência no relatório salvo. O modelo é simulado. Esse teste depende da rede e do conteúdo da página.
+
+## Modos de teste
+
+- **Convite do Exlab** — a persona observa imagens, escolhe controles e rola a tela do protótipo. O enunciado observado fica separado da interpretação da persona. Apenas o resultado aceito pelo Exlab confirma sucesso. O painel só exibe a captura da decisão correspondente.
+- **Página pública HTTPS** — a persona recebe texto e links do HTML e navega dentro da mesma origem. O objetivo pode ser localizar um trecho de informação. A confirmação indica correspondência textual. Esse modo não avalia a aparência visual, não executa JavaScript, não preenche formulários e não opera áreas autenticadas.
+
 ## Serviço
 
 Configure o ambiente de execução com segredos fornecidos pelo operador. Inicie com `npm start` na raiz.
@@ -49,7 +56,9 @@ A prévia calcula perfis e nomes no servidor sem acessar a página. Um estudo do
 
 O diretório de dados separa o diário de consumo em uso-url.jsonl, os eventos em relatorios-horus e as revisões em pesquisa. O nome, perfil e conteúdo textual podem ser sensíveis. Use dados fictícios e limite acesso e retenção. O convite fornecido como endereço é ocultado no arquivo. Não insira credenciais nos campos livres. Capturas nunca vão ao arquivo de relatórios. Antes de migrar, copie e verifique o diário e os relatórios em ambiente isolado. Nunca compartilhe o diretório entre dois serviços ativos nem reinicie o orçamento durante a migração.
 
-A rota de estudo transmite um objeto por linha. O JSON da rodada preserva eventos e o resumo. O JSON da aba Achados preserva o histórico editorial com autor, horário, estado, versão e SHA-256 do turno. As revisões são gravadas em arquivos separados e uma versão desatualizada recebe erro 409. A integridade dos registros depende das permissões do servidor. A aplicação não fornece trilha inviolável.
+A rota de estudo transmite um objeto por linha. O JSON da rodada preserva eventos e o resumo. O JSON da aba Achados preserva o histórico editorial com autor, horário, estado, versão e SHA-256 do turno. As revisões são gravadas em arquivos separados e uma versão desatualizada recebe erro 409. Um achado só pode ser criado quando a participação de origem se encerra. A consulta confere a assinatura da decisão. Se a evidência mudar ou ficar indisponível, o estado anterior aparece apenas como histórico. Um revisor pode descartar esse achado com uma justificativa, mantendo a assinatura original. Para analisar a nova evidência, crie um novo achado na decisão correspondente.
+
+A integridade dos registros depende das permissões do servidor. A aplicação não fornece trilha inviolável.
 
 ## Desenvolvimento
 

@@ -89,7 +89,14 @@ export function Acervo({ historico: { estudos, registros = [], indisponiveis }, 
             titulo="Todos os estados"
             opcoes={
               sec === 'Achados'
-                ? ['Em revisão', 'Validado', 'Descartado', 'Resolvido']
+                ? [
+                    'Em revisão',
+                    'Validado',
+                    'Descartado',
+                    'Resolvido',
+                    'Evidência alterada',
+                    'Evidência indisponível',
+                  ]
                 : ['Encerrados', 'Parciais']
             }
           />
@@ -181,7 +188,11 @@ export function Acervo({ historico: { estudos, registros = [], indisponiveis }, 
           ))}
         {sec === 'Achados' &&
           achados.map((r) => (
-            <button disabled={busy} key={r.id} onClick={() => abrir(r.estudo, r.dados)}>
+            <button
+              disabled={busy}
+              key={r.id}
+              onClick={() => abrir(r.estudo, r.dados.alerta ? { aba: 'achados' } : r.dados)}
+            >
               <BookOpen />
               <span className="histName">
                 <strong>{r.dados.titulo}</strong>
@@ -312,8 +323,8 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
       const r = await api('achado', {
         ...form,
         id,
-        pessoa: p.id,
-        turno: t.numero,
+        pessoa: origem.pessoa,
+        turno: origem.turno,
         registro: atual?.id,
         revisao: atual?.revisao,
       });
@@ -347,7 +358,26 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
         )}
       </div>
       {erro && <p role="alert">{erro}</p>}
-      {t && (
+      {origem?.alerta && (
+        <form onSubmit={salvar}>
+          <h3>{origem.titulo}</h3>
+          <p>{origem.alerta}. O descarte preserva o histórico e o vínculo original.</p>
+          <input type="hidden" name="estado" value="Descartado" />
+          <label className="field">
+            Motivo do descarte
+            <textarea name="acao" required maxLength={320} />
+          </label>
+          <div className="tools">
+            <button className="primary" disabled={salvando}>
+              Confirmar descarte
+            </button>
+            <button type="button" disabled={salvando} onClick={sair}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+      {t && !origem.alerta && (
         <form key={atual?.id || 'novo'} onSubmit={salvar}>
           <div className="quote">
             <small>
@@ -414,17 +444,30 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
               </small>
               <h3>{a.titulo}</h3>
               <p>{a.acao}</p>
+              {a.alerta && (
+                <p>
+                  {a.alerta}. Estado anterior · {a.estadoOriginal}
+                </p>
+              )}
               <div className="tools">
-                <button className="chip" onClick={() => abrir(a.pessoa, a.turno)}>
-                  {doc.participantes.find((p) => p.id === a.pessoa)?.nome || 'Persona ' + a.pessoa} · Decisão{' '}
-                  {a.turno} ↗
-                </button>
-                {(membro?.papel === 'revisao' ||
-                  (membro?.papel === 'pesquisa' && a.estado === 'Em revisão')) && (
-                  <button className="link" onClick={() => editar(r)}>
-                    Revisar
+                {!a.alerta && (
+                  <button className="chip" onClick={() => abrir(a.pessoa, a.turno)}>
+                    {doc.participantes.find((p) => p.id === a.pessoa)?.nome || 'Persona ' + a.pessoa} ·
+                    Decisão {a.turno} ↗
                   </button>
                 )}
+                {a.alerta && a.estado !== 'Descartado' && membro?.papel === 'revisao' && (
+                  <button className="link" onClick={() => editar(r)}>
+                    Descartar
+                  </button>
+                )}
+                {!a.alerta &&
+                  (membro?.papel === 'revisao' ||
+                    (membro?.papel === 'pesquisa' && a.estado === 'Em revisão')) && (
+                    <button className="link" onClick={() => editar(r)}>
+                      Revisar
+                    </button>
+                  )}
               </div>
               <details>
                 <summary>Histórico · {r.revisao}</summary>
@@ -433,8 +476,8 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
                   .map((v) => (
                     <div className="quote" key={v.revisao}>
                       <small>
-                        {data(v.quando)} · {v.autor} · {v.dados.estado} · {v.dados.prioridade} ·{' '}
-                        {v.dados.responsavel || 'Sem responsável'}
+                        {data(v.quando)} · {v.autor} · {v.dados.estadoOriginal || v.dados.estado} ·{' '}
+                        {v.dados.prioridade} · {v.dados.responsavel || 'Sem responsável'}
                       </small>
                       {v.dados.titulo} · {v.dados.acao}
                     </div>

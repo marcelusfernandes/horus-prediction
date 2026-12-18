@@ -177,6 +177,18 @@ test('o fluxo autenticado entrega eventos independentes e reabre o resultado sem
       headers: { 'Content-Type': 'application/json', origin: origem, cookie },
     });
   cookie = (await req('entrar', { senha: 'teste' })).headers.get('set-cookie').split(';')[0];
+  for (const convite of ['success', 'passo']) {
+    const r = await req('estudo', { ...d, url: 'https://exlab.tech/t/' + convite, arquivar: true });
+    const linhas = (await r.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l));
+    const aoVivo = consolidar([d, ...linhas]);
+    const salvo = consolidar(await (await req('documento', { id: linhas[0].execucao })).json());
+    assert.equal(aoVivo.totais.sucessos, 8);
+    assert.equal(aoVivo.totais.decisoes, 10);
+    assert.deepEqual(aoVivo.totais, salvo.totais);
+  }
   const resposta = await req('estudo', { ...d, arquivar: true });
   assert.equal(resposta.status, 200);
   const texto = await resposta.text();
@@ -186,9 +198,8 @@ test('o fluxo autenticado entrega eventos independentes e reabre o resultado sem
     .split('\n')
     .map((x) => JSON.parse(x));
   assert.equal(eventos.at(-1).arquivado, true);
-  const {
-    estudos: [estudo],
-  } = await (await req('estudos')).json();
+  const { estudos } = await (await req('estudos')).json();
+  const estudo = estudos.find((e) => e.id === eventos[0].execucao);
   assert.equal(estudo.sucessos, 8);
   assert.equal(estudo.ajuda, 2);
   assert.equal(estudo.id, eventos[0].execucao);

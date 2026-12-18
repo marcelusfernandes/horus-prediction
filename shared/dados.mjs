@@ -4,6 +4,7 @@ export function consolidar(entrada) {
   if (!config || !Number.isInteger(config.quantidade) || config.quantidade < 1 || config.quantidade > 10)
     throw Error('Configuração inválida');
   const eventos = [],
+    ultimoPasso = new Map(),
     vistos = new Set(),
     fins = new Set();
   for (let e of entrada) {
@@ -14,10 +15,14 @@ export function consolidar(entrada) {
       e = { tipo: 'fim', id: e.id, motivo: 'Interrompido · ' + (e.texto || 'Falha na sessão') };
     if (e.tipo === 'fim') fins.add(e.id);
     if (e.tipo === 'concluido' && fins.size !== config.quantidade) continue;
+    // Em arquivos antigos, o intervalo entre decisões da mesma pessoa identifica o turno.
+    if (['resultado', 'visita'].includes(e.tipo) && e.numero == null && ultimoPasso.has(e.id))
+      e = { ...e, numero: ultimoPasso.get(e.id) };
     if (['passo', 'pessoa', 'consumo', 'leitura', 'inicio', 'resultado', 'visita'].includes(e.tipo)) {
       const k = JSON.stringify([e.tipo, e.id, e.numero, e.etapa, e.tipo === 'resultado' ? e.texto : null]);
       if (vistos.has(k)) continue;
       vistos.add(k);
+      if (e.tipo === 'passo') ultimoPasso.set(e.id, e.numero);
     }
     if (e.tipo === 'resultado' && e.efeito && e.texto?.startsWith('Desfecho aceito pelo Exlab'))
       e = { ...e, texto: 'Efeito da ação não verificado' };
