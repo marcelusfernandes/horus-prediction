@@ -1,9 +1,11 @@
+node_modules/
+dist/
+coverage/
 __pycache__/
 *.pyc
-
-# agent loop
-.claude/worktrees/
-# runtime data of the front (sessions are per-run state)
-sessoes/
-node_modules/
-apps/frontend/dist/
+*.log
+.env*
+*.zip
+.runtime/
+*.sqlite*
+*.pem

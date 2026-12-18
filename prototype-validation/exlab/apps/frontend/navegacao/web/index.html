@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horus · Estudo de usabilidade</title>
+<link rel="stylesheet" href="/estilo.css"><script src="/app.js" defer></script><script src="/assistido.js" defer></script>
+<script src="/visual.js" defer></script>
+</head><body>
+<header><div class="topo"><div class="marca"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><path d="M2 14 Q20 -5 38 14 Q20 33 2 14 M20 24 Q19 31 13 29 M28 22 L34 28" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="20" cy="14" r="6" fill="currentColor"/></svg>Horus</div>
+<span class="separador"></span><span class="tipo">Estudos de usabilidade</span><button id="sair" class="texto" hidden>Sair</button></div></header>
+<main>
+<div class="chamada"><div><small>HORUS PREDICTION</small><h1>Testar um site</h1></div><div class="modelo"><strong>Gemini 4 Carbon</strong> via OpenRouter</div></div>
+<div class="grade"><form id="form" method="post" autocomplete="off">
+<fieldset id="campos">
+<div class="linha"><label for="url">URL inicial</label><button type="button" id="exemplo" class="texto">Usar exemplo da IANA</button></div>
+<input type="text" inputmode="url" id="url" placeholder="https://www.seusite.com.br" required maxlength="1500" spellcheck="false">
+<section id="exlab" hidden>
+<div id="loteExlab" hidden>
+<strong>Exlab · Teste automático em paralelo</strong>
+<p>O Horus abre uma sessão isolada por participante, lê a tarefa e envia a imagem ao Gemini nas duas etapas de cada turno. Cada agente escolhe e executa seus cliques no protótipo.</p>
+<p>O relatório reúne decisões, dificuldades e resultados por pessoa. Mantenha esta página aberta até terminar.</p>
+</div>
+<!-- assistido --><strong>Exlab · Protótipo</strong>
+<p>Use um participante por convite. O Exlab registra a sessão. Faça a verificação humana e o aceite pessoalmente. Pare na tarefa.</p>
+<a id="abrir" target="_blank" rel="noopener noreferrer">Abrir o convite em outra aba ↗</a>
+<div id="disponivel" hidden><label class="check"><input type="checkbox" id="visual"> Deixar o Gemini ler a tarefa na imagem e clicar sozinho</label>
+<p>Use somente um protótipo autorizado sem dados privados. O Horus envia capturas da área visível da aba ao Gemini via OpenRouter. O Google pode retê-las para segurança. O relatório não guarda imagens.</p></div>
+<p id="modo">Depois, informe o texto e os botões da tela. O Gemini decide e você aplica o clique na aba do teste.</p>
+<details id="guia" hidden><summary>Instalar a extensão para navegação visual</summary>
+<p><a href="/horus-exlab.zip" download>Baixe a extensão do Horus</a> e extraia o ZIP. No Chrome ou Edge, abra Extensões, ative o modo do desenvolvedor e selecione Carregar sem compactação. Escolha a pasta extraída e recarregue o Horus antes do estudo.</p>
+<p>Depois do aceite, deixe o enunciado visível. Prepare o estudo no Horus. Volte à tarefa na mesma janela e clique no ícone da extensão. Mantenha a aba ativa. Clique novamente no ícone para parar. A extensão é experimental.</p></details><!-- fim assistido -->
+</section>
+<label for="tarefa">O que a pessoa precisa descobrir?</label>
+<textarea id="tarefa" rows="2" placeholder="Ex. Encontre o prazo de devolução de um produto." required maxlength="240"></textarea>
+<div class="par"><div><label for="perfis">Perfis</label><textarea rows="2" id="perfis" required maxlength="1509" aria-describedby="lista-personas">Visito este site pela primeira vez.</textarea></div>
+<div><label for="regioes">Regiões</label><textarea rows="2" id="regioes" required maxlength="459" aria-describedby="lista-personas">Sudeste</textarea></div></div>
+<p class="ajuda" id="lista-personas">Use uma linha por opção, com até 150 caracteres por perfil e 45 por região. O Horus usa as opções na ordem informada e repete a lista quando há mais participantes. Para criar personas diferentes, escreva um perfil por linha e ajuste o número de participantes.</p>
+<fieldset id="digitalizacao" aria-describedby="ajudaDigital">
+<legend>Digitalização</legend>
+<p class="ajuda">1–2 · Baixíssima &nbsp; 3–4 · Baixa &nbsp; 5–6 · Média &nbsp; 7–8 · Alta &nbsp; 9–10 · Muito alta</p>
+<p class="ajuda">A nota inicial representa a experiência da pessoa. A capacidade durante a tarefa varia conforme o estado calculado pelo PHB.</p>
+<label for="modoDigital">Como definir a familiaridade digital?</label>
+<select id="modoDigital"><option value="auto">Usar a descrição de cada perfil</option><option value="manual">Escolher uma faixa para o grupo</option></select>
+<div id="faixaManual" class="par" hidden>
+<div><label for="digitalMin">Mínima</label><select id="digitalMin"><option>Baixíssima</option><option>Baixa</option><option>Média</option><option>Alta</option><option>Muito alta</option></select></div>
+<div><label for="digitalMax">Máxima</label><select id="digitalMax"><option>Baixíssima</option><option>Baixa</option><option>Média</option><option>Alta</option><option selected>Muito alta</option></select></div>
+</div>
+<p id="ajudaDigital" class="ajuda">Descreva os hábitos, a faixa ou a nota inicial em cada perfil. Para fixar uma nota, escreva “Digitalização 1/10”. Sem pistas, o nível fica como “Não informada”. A região orienta o tom de voz criado pelo Gemini.</p>
+</fieldset>
+<div class="par"><div><label for="quantidade">Participantes</label><select id="quantidade" aria-describedby="limite-personas"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+<div><label for="turnos">Decisões por pessoa</label><select id="turnos"><option value="2">Até 2</option><option value="3" selected>Até 3</option><option value="4">Até 4</option><option value="5">Até 5</option><option value="6">Até 6</option><option value="7">Até 7</option><option value="8">Até 8</option><option value="9">Até 9</option><option value="10">Até 10</option></select></div></div>
+<p class="ajuda" id="limite-personas">Cada decisão usa duas chamadas ao Gemini, uma para ler e outra para agir. Com 10 pessoas, até 2 decisões por pessoa exigem 40 chamadas e até 10 exigem 200. Cada pessoa pode parar antes de atingir o limite.</p>
+<details id="parametros"><summary>Personalidade e repetição do grupo</summary>
+<p class="ajuda">Cada participante recebe um nome fictício e cinco traços OCEAN sorteados de 0 a 10, independentemente do perfil e da região. Cada nova execução começa do estado inicial.</p>
+<label for="semente">Código do grupo anterior (opcional)</label>
+<input id="semente" maxlength="16" pattern="[a-f0-9]{16}" placeholder="Em branco para sortear">
+<p class="ajuda">O código repete nomes, OCEAN e a distribuição das faixas explícitas para os mesmos perfis na mesma ordem. Inferências e tom de voz podem variar entre estudos.</p></details>
+<label class="check"><input type="checkbox" id="arquivar" checked>Guardar relatório no servidor para consulta com a senha do Horus. Inclui textos, perfis e decisões, sem imagens.</label>
+<div id="acesso"><label for="senha">Senha do Horus</label>
+<input id="senha" type="password" required autocomplete="current-password" placeholder="A senha que você criou no OpenBot"></div>
+<div id="opcoesExlab" hidden>
+<label for="modoBrowser">Navegador do Exlab</label>
+<select id="modoBrowser"><option value="normal">Playwright · sem janela</option><option value="gui">Playwright · janela gráfica no servidor</option></select>
+<p class="ajuda">Com janela, o Horus também mostra uma captura por decisão nesta aba. A janela continua sob controle do agente.</p>
+<label class="check" id="usarSaldo" hidden><input type="checkbox" id="reutilizar"><span id="textoSaldo"></span></label>
+<label class="check"><input type="checkbox" id="aceite"> Autorizo o Horus a aceitar e registrar as sessões sintéticas no Exlab e enviar capturas da tarefa ao Gemini via OpenRouter. O Google pode reter as imagens para segurança.</label>
+</div>
+<p id="erro" role="alert"></p>
+<div class="iniciar"><button type="submit" id="iniciar">Iniciar estudo <span aria-hidden="true">→</span></button><span id="previsto"></span></div>
+</fieldset></form>
+<aside>
+<section><h2>Como funciona</h2>
+<ol><li><strong>Leitura do site</strong><p>Em sites públicos, o Horus lê o texto e os links do HTML. Em convites do Exlab, os agentes leem a tarefa diretamente no protótipo.</p></li>
+<li><strong>Navegação</strong><p>O PHB atualiza o estado após a leitura da tela. O Gemini decide com os limites da persona. Pedir ajuda encerra a tentativa autônoma sem contatar ninguém.</p></li>
+<li><strong>Relatório</strong><p>Compare o que cada persona pensa, faz e fala com as mudanças nos parâmetros. Impressões e falas são simulações.</p></li></ol></section>
+<section class="nota"><h2>Limites desta versão</h2><p>Use HTTPS público. Sem login, formulários ou compras. A análise visual externa está disponível nos protótipos do Exlab. Os agentes param antes do questionário. A região orienta a linguagem e não muda o local da conexão.</p><p>Texto, rótulos dos links, perfil, região e tarefa vão ao Gemini via OpenRouter. Use apenas protótipos autorizados, sem dados privados, e perfis fictícios.</p><p id="saldo">O saldo de decisões aparece após entrar.</p></section>
+</aside></div>
+<!-- assistido --><span id="canalVisual" hidden></span><!-- fim assistido -->
+<details id="ensaio"><summary>Testar a leitura visual com uma tarefa fictícia</summary>
+<p>O Gemini recebe a imagem e a posição dos botões. A tarefa aparece só na imagem. Cada teste consome até duas decisões do limite compartilhado (até US$ 0,06). Use a senha do Horus acima.</p>
+<label for="alvo">Tarefa na imagem</label><select id="alvo"><option>Escolha a viagem que sai mais cedo.</option><option>Escolha a viagem mais barata.</option></select>
+<button id="experimentar" type="button">Executar teste visual</button>
+<p role="alert" id="falhaEnsaio"></p>
+<canvas id="amostra" hidden width="1000" height="510"></canvas></details>
+<details id="arquivo"><summary>Relatórios anteriores</summary>
+<p>Use a senha do Horus acima para consultar os últimos 30 arquivos salvos.</p>
+<button type="button" class="texto" id="listar">Consultar histórico</button>
+<select aria-label="Execuções salvas" id="documentos" hidden></select>
+<button type="button" id="rever" hidden>Abrir relatório salvo</button>
+<p role="status" id="erroArquivo"></p></details>
+<section id="relatorio" hidden tabindex="-1">
+<div class="linha"><h2>Relatório do estudo</h2><button id="parar" class="texto">Interromper</button><button id="baixar" hidden>Baixar relatório</button></div>
+<p id="status" role="status"></p>
+<div id="resumo"></div>
+<p id="metadados"></p><button id="json" type="button" hidden>Baixar JSON</button>
+<div id="visitas"></div>
+<!-- assistido --><section id="ponte" hidden>
+<h3 id="etapa">Tela do protótipo</h3>
+<p id="instrucao"></p>
+<button type="button" hidden id="aplicar">Aplicar clique escolhido no protótipo</button>
+<div id="entrada">
+<button type="button" hidden id="importar" class="texto">Importar tela do protótipo</button>
+<label for="tela">Texto visível da tela atual</label>
+<textarea id="tela" rows="4" maxlength="1150" placeholder="Cole o conteúdo da tarefa e da tela. Não inclua links nem dados pessoais."></textarea>
+<label for="botoes">Botões e opções disponíveis, um por linha</label>
+<textarea id="botoes" rows="3" placeholder="Se houver botões iguais, inclua a linha ou seção de cada um."></textarea>
+<label class="check"><input type="checkbox" id="semOpcoes"> A tela não tem opções de navegação.</label>
+<button type="button" id="decidir">Pedir decisão ao Gemini</button>
+</div>
+<p id="aviso" role="alert"></p>
+<div id="desfecho" hidden>
+<label for="resultado">O que aconteceu após o clique?</label>
+<select id="resultado"><option value="">Escolha se o teste terminou</option><option>O protótipo mostrou a alteração solicitada</option><option>O Exlab abriu o questionário sem confirmação visível</option><option>O Exlab encerrou a sessão</option><option>O botão não respondeu</option><option>O protótipo apresentou um erro</option><option>Abriu outra tela</option></select></div>
+<button type="button" class="texto" id="encerrar">Encerrar sessão assistida</button>
+</section><!-- fim assistido -->
+</section>
+</main></body></html>

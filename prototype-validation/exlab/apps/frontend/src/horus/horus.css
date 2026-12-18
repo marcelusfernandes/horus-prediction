@@ -1,0 +1,242 @@
+.horus {
+  --horus-ink: #181929;
+  --horus-muted: #55566a;
+  --horus-line: #dedce5;
+  --horus-canvas: #f7f6fa;
+  --horus-accent: #75324f;
+  --horus-tint: #f9ecf1;
+  color: var(--horus-ink);
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.horus-standalone {
+  margin: 0;
+  background: #f7f6fa;
+}
+
+.horus-standalone > #root {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(20px, 5vw, 64px);
+}
+
+.horus-cabecalho {
+  padding-block: 4px 8px;
+  border-bottom: 1px solid var(--horus-line);
+}
+
+.horus-cabecalho h1 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.horus-cabecalho p,
+.horus-limites {
+  margin-block: 12px;
+  color: var(--horus-muted);
+}
+
+.horus-grade {
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.horus-painel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--horus-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.horus-painel h2 {
+  margin-bottom: 18px;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+.horus-formulario,
+.horus-opcoes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.horus-formulario,
+.horus-campo,
+.horus-progresso,
+.horus-sessao:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+
+.horus-formulario {
+  gap: 18px;
+}
+
+.horus-campo label,
+.horus-opcoes legend {
+  font-weight: 650;
+}
+
+.horus-campo small,
+.horus-progresso,
+.horus-limites {
+  color: var(--horus-muted);
+  font-size: 0.9rem;
+}
+
+.horus-campo input,
+.horus-campo textarea {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #aaa7b6;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+
+.horus-campo textarea {
+  resize: vertical;
+}
+
+.horus-opcoes > div,
+.horus-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.horus-opcoes label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--horus-line);
+  border-radius: 8px;
+}
+
+.horus-opcoes legend {
+  margin-bottom: 8px;
+}
+
+.horus input[type="checkbox"],
+.horus progress {
+  accent-color: var(--horus-accent);
+}
+
+.horus :is(.horus-formulario, .horus-acoes) button {
+  padding: 10px 15px;
+  min-height: 42px;
+  border: 1px solid var(--horus-line);
+  border-radius: 8px;
+  color: var(--horus-ink);
+  background: #fff;
+  font-weight: 650;
+}
+
+.horus :is(.horus-formulario, .horus-acoes) .horus-primario {
+  color: #fff;
+  border-color: var(--horus-accent);
+  background: var(--horus-accent);
+}
+
+.horus :disabled {
+  opacity: 0.7;
+}
+
+.horus-erro {
+  margin-top: 12px;
+  color: #8f2445;
+}
+
+.horus-vazio,
+.horus-sessao {
+  padding: 16px;
+  border: 1px solid var(--horus-line);
+  border-radius: 10px;
+  background: var(--horus-canvas);
+  overflow-wrap: anywhere;
+}
+
+.horus-vazio {
+  color: var(--horus-muted);
+}
+
+.horus-progresso progress {
+  width: 100%;
+  height: 12px;
+}
+
+.horus-sessoes {
+  max-height: 270px;
+  margin: 16px 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.horus-sessoes li + li {
+  margin-top: 6px;
+}
+
+.horus-sessoes button {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: baseline;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--horus-line);
+  border-radius: 8px;
+  color: inherit;
+  background: #fff;
+}
+
+.horus-sessoes button[aria-pressed="true"] {
+  border-color: var(--horus-accent);
+  background: var(--horus-tint);
+}
+
+.horus-situacao {
+  color: var(--horus-muted);
+  font-size: 0.85rem;
+}
+
+.horus-sessao h3 {
+  font-size: 1rem;
+}
+
+.horus-sessao ol {
+  padding-inline-start: 24px;
+}
+
+.horus-sessao li + li {
+  margin-top: 8px;
+}
+
+.horus-sessao summary {
+  cursor: pointer;
+}
+
+.horus-acoes:not(:empty) {
+  margin-top: 16px;
+}
+
+.horus-relatorio {
+  overflow-x: auto;
+}
+
+@media (max-width: 760px) {
+  .horus-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

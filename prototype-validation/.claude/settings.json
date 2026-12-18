@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push *--force*)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git stash *)",
+      "Bash(gh pr merge *--admin*)",
+      "Bash(gh repo delete *)",
+      "Bash(rm -rf / *)",
+      "Bash(rm -rf ~ *)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "relentless": {
+      "source": {
+        "source": "github",
+        "repo": "marcelusfernandes/relentless",
+        "ref": "6f8f51312a8aa58854dab16061a8a4d233569f41"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "relentless@relentless": true
+  }
+}
