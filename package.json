@@ -1,0 +1,31 @@
+{
+  "name": "horus-prediction",
+  "private": true,
+  "type": "module",
+  "version": "0.2.0",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "scripts": {
+    "build": "node web/build.mjs",
+    "start": "node --experimental-strip-types api/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/manrope": "5.3.2",
+    "lucide-react": "1.94.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "ipaddr.js": "2.3.0",
+    "parse5": "8.0.1",
+    "playwright": "1.66.0"
+  },
+  "devDependencies": {
+    "vite": "8.2.2",
+    "typescript": "7.0.2",
+    "@types/node": "22.20.1",
+    "prettier": "3.6.2"
+  }
+}
