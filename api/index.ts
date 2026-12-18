@@ -7,7 +7,7 @@ import { sortear, instrumentar } from './motor/personalidade.mjs';
 import { criarMotor, estudar, validar } from './motor/estudo.mjs';
 import { estudarExlab, validarExlab } from './motor/exlab.mjs';
 import { pesquisa, plano, type Membro } from './pesquisa.ts';
-import { arquivos, serializar } from './arquivo.mjs';
+import { arquivos, descricaoPHB, serializar } from './arquivo.mjs';
 import { resumoEstudo } from '../shared/dados.mjs';
 
 type Evento = { tipo: string; [nome: string]: unknown };
@@ -279,6 +279,11 @@ export function servidor(c: Config, executar = estudarExlab) {
         : null;
     const enviar = (evento: Evento) => {
       const e = { ...evento };
+      // Classificações independentes da redação e da ocultação do convite.
+      if (e.tipo === 'fim' && typeof e.motivo === 'string') {
+        e.interrompido = e.motivo.startsWith('Interrompido');
+        e.pediuAjuda = e.motivo.startsWith('Pediu ajuda');
+      }
       if (salvar)
         try {
           salvar(e);
@@ -299,7 +304,8 @@ export function servidor(c: Config, executar = estudarExlab) {
         autor: membro.nome,
         versaoMotor,
         semente: estudo.semente,
-        phb: 'PHB v3 · usabilidade experimental 1 · contrato v1/v2',
+        phb: descricaoPHB,
+        formato: 'horus-3',
         navegador: bots
           ? estudo.janela
             ? 'Playwright · Chromium com janela'

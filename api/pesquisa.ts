@@ -188,7 +188,8 @@ export function pesquisa(pasta: string, ler: (id: string) => unknown[]) {
     renameSync(arquivo + '.tmp', arquivo);
     diario.push(r);
     atuais.set(r.id, r);
-    return r;
+    // A resposta imediata deve ter as mesmas restrições da consulta seguinte.
+    return conferir([r])[0]!;
   }
   return {
     gravar,

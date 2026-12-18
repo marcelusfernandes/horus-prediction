@@ -1,3 +1,13 @@
+export const faixas = ['Baixíssima', 'Baixa', 'Média', 'Alta', 'Muito alta'];
+export function faixaValida(faixa) {
+  return (
+    Array.isArray(faixa) &&
+    faixa.length === 2 &&
+    faixas.includes(faixa[0]) &&
+    faixas.indexOf(faixa[1]) >= faixas.indexOf(faixa[0])
+  );
+}
+
 // O servidor e a interface interpretam os mesmos eventos. Capturas não entram em arquivos.
 export function consolidar(entrada) {
   const config = entrada[0];
@@ -84,8 +94,9 @@ export function consolidar(entrada) {
     const sucesso = config.exlab
       ? fim?.metricas?.resultado === 'success'
       : fim?.motivo === 'Objetivo indicado com evidência';
-    const ajuda = turnos.at(-1)?.acao === 'AJUDA' || !!fim?.motivo?.startsWith('Pediu ajuda');
-    const falha = !!fim?.motivo?.startsWith('Interrompido');
+    const ajuda =
+      turnos.at(-1)?.acao === 'AJUDA' || (fim?.pediuAjuda ?? !!fim?.motivo?.startsWith('Pediu ajuda'));
+    const falha = fim?.interrompido ?? !!fim?.motivo?.startsWith('Interrompido');
     return {
       id,
       nome: pessoa?.nome,
@@ -121,7 +132,7 @@ export function consolidar(entrada) {
     custo: +participantes.reduce((n, p) => n + p.custo, 0).toFixed(6),
   };
   return {
-    formato: inicio?.phb?.includes('usabilidade experimental') ? 'horus-3' : 'horus-2',
+    formato: inicio?.formato ?? (inicio?.phb?.includes('usabilidade experimental') ? 'horus-3' : 'horus-2'),
     configuracao: config,
     inicio,
     simultaneidade: simultaneidade(eventos),

@@ -159,7 +159,12 @@ test('o fluxo autenticado entrega eventos independentes e reabre o resultado sem
       for (const p of estudo.pessoas.toReversed()) {
         enviar({ tipo: 'captura', id: p.id, imagem: 'quadro-privado', numero: 1 });
         enviar({ ...passo, id: p.id, acao: p.id <= 2 ? 'AJUDA' : 'L1', pensa: 'ficticio' });
-        enviar({ ...ok, id: p.id, metricas: { resultado: p.id <= 2 ? null : 'success' } });
+        enviar({
+          ...ok,
+          id: p.id,
+          motivo: p.id === 2 ? 'Interrompido · ' + estudo.url : 'Encerrado',
+          metricas: { resultado: p.id <= 2 ? null : 'success' },
+        });
       }
     },
   );
@@ -177,8 +182,22 @@ test('o fluxo autenticado entrega eventos independentes e reabre o resultado sem
       headers: { 'Content-Type': 'application/json', origin: origem, cookie },
     });
   cookie = (await req('entrar', { senha: 'teste' })).headers.get('set-cookie').split(';')[0];
-  for (const convite of ['success', 'passo']) {
-    const r = await req('estudo', { ...d, url: 'https://exlab.tech/t/' + convite, arquivar: true });
+  for (const convite of [
+    'success',
+    'passo',
+    'Alta',
+    'Interrompido',
+    'experimental',
+    'usabilidade',
+    'horus',
+  ]) {
+    const faixaDigitalizacao = ['Alta', 'Alta'];
+    const r = await req('estudo', {
+      ...d,
+      faixaDigitalizacao,
+      url: 'https://exlab.tech/t/' + convite,
+      arquivar: true,
+    });
     const linhas = (await r.text())
       .trim()
       .split('\n')
@@ -188,6 +207,24 @@ test('o fluxo autenticado entrega eventos independentes e reabre o resultado sem
     assert.equal(aoVivo.totais.sucessos, 8);
     assert.equal(aoVivo.totais.decisoes, 10);
     assert.deepEqual(aoVivo.totais, salvo.totais);
+    assert.deepEqual(salvo.configuracao.faixaDigitalizacao, faixaDigitalizacao);
+    for (const doc of [aoVivo, salvo]) {
+      assert.deepEqual(doc.participantes[0].faixaDigitalizacao, faixaDigitalizacao);
+      assert.equal(doc.participantes[1].falha, true);
+      assert.match(doc.participantes[1].fim.motivo, /\[convite oculto\]/);
+      assert.equal(doc.formato, 'horus-3');
+    }
+    const copia = await (
+      await req('previa', {
+        ...d,
+        faixaDigitalizacao: salvo.configuracao.faixaDigitalizacao,
+        semente: salvo.inicio.semente,
+      })
+    ).json();
+    assert.deepEqual(
+      copia.pessoas.map((p) => p.digitalBase),
+      salvo.participantes.map((p) => p.digitalBase),
+    );
   }
   const resposta = await req('estudo', { ...d, arquivar: true });
   assert.equal(resposta.status, 200);
@@ -269,6 +306,7 @@ async function ambiente(t) {
     return req;
   }
   return {
+    pasta,
     escrita: await acesso('pesquisa'),
     leitura: await acesso('leitura'),
     revisao: await acesso('revisao'),
@@ -328,4 +366,42 @@ test('achados vinculados à evidência, autoria no servidor, revisões concorren
   assert.equal(lista[1].autor, 'Time revisao');
   assert.equal((await (await leitura('estudos')).json()).registros.length, 1);
   assert.equal(await (await leitura('documento', { id })).text(), inicio);
+});
+
+test('o histórico permite descarte justificado mesmo após perder o relatório de origem', async (t) => {
+  const { pasta, leitura, escrita, revisao } = await ambiente(t);
+  const nota = {
+    id,
+    pessoa: 1,
+    turno: 1,
+    titulo: 'Controle',
+    acao: 'Investigar',
+    estado: 'Validado',
+    prioridade: 'Alta',
+  };
+  const inicial = await (await revisao('achado', nota)).json();
+  rmSync(join(pasta, 'relatorios-horus', id + '.json'));
+  assert.equal((await leitura('documento', { id })).status, 404);
+  const { estudos, registros } = await (await leitura('estudos')).json();
+  assert.equal(estudos.length, 0);
+  assert.equal(registros[0].dados.alerta, 'Evidência indisponível');
+  const descartar = {
+    id,
+    registro: inicial.id,
+    revisao: 1,
+    pessoa: 1,
+    turno: 1,
+    estado: 'Descartado',
+    acao: 'Fonte ausente',
+  };
+  assert.equal((await escrita('achado', descartar)).status, 403);
+  assert.equal((await revisao('achado', { ...descartar, acao: '' })).status, 400);
+  const salvo = await (await revisao('achado', descartar)).json();
+  assert.equal(salvo.dados.alerta, 'Evidência indisponível');
+  assert.equal(salvo.dados.estado, 'Descartado');
+  assert.equal(salvo.dados.assinatura, inicial.dados.assinatura);
+  const diario = await (await leitura('revisoes', { id })).json();
+  assert.equal(diario.length, 2);
+  assert.deepEqual(salvo, diario[1]);
+  assert.equal((await revisao('achado', descartar)).status, 409);
 });

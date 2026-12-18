@@ -15,14 +15,13 @@ import {
   ChartNoAxesColumn,
 } from 'lucide-react';
 import { NumberInput } from 'aui/number-input.tsx';
-import { consolidar } from '../shared/dados.mjs';
-import { Acervo } from './pesquisa.jsx';
+import { consolidar, faixas, faixaValida } from '../shared/dados.mjs';
+import { Acervo, Revisoes } from './pesquisa.jsx';
 import { Analise } from './analise.jsx';
 import './style.css';
 
 export const moeda = (n) =>
   'US$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-const faixas = ['Baixíssima', 'Baixa', 'Média', 'Alta', 'Muito alta'];
 const lista = (s) =>
   s
     .split(/[|\n]/)
@@ -435,6 +434,7 @@ function App() {
     [saldo, conta] = useState(null),
     [pedido, pedir] = useState(null);
   const [historico, hist] = useState({ estudos: [] }),
+    [semRelatorio, abrirRevisoes] = useState(null),
     [busy, ocupar] = useState(false),
     [erro, alerta] = useState(''),
     [dados, exibir] = useState(null);
@@ -458,6 +458,12 @@ function App() {
   function reutilizar(doc) {
     const c = doc.configuracao;
     const faixa = c.faixaDigitalizacao;
+    if ((c.modoDigital === 'manual' || faixa != null) && !faixaValida(faixa)) {
+      alerta(
+        'A faixa de digitalização original está incompleta. Crie um novo estudo e defina a faixa manualmente.',
+      );
+      return;
+    }
     set({
       ...inicial,
       projeto: c.projeto || '',
@@ -473,8 +479,8 @@ function App() {
       quantidade: c.quantidade,
       editou: true,
       manual: !!faixa,
-      min: faixa ? Math.max(0, faixas.indexOf(faixa[0])) : 0,
-      max: faixa ? Math.max(0, faixas.indexOf(faixa[1])) : 4,
+      min: faixa ? faixas.indexOf(faixa[0]) : 0,
+      max: faixa ? faixas.indexOf(faixa[1]) : 4,
     });
     mudar('novo');
   }
@@ -510,9 +516,19 @@ function App() {
         hist(await api('estudos'));
         mudar('historico');
       } else if (req?.abrir) {
-        const arq = await api('documento', { id: req.abrir });
-        exibir({ destino: req.destino, doc: consolidar(arq), ativo: false, fotos: {}, salvo: true });
-        mudar('analise');
+        // O diário de revisões é independente do relatório de navegação.
+        if (!req.destino?.semRelatorio) {
+          try {
+            const arq = await api('documento', { id: req.abrir });
+            exibir({ destino: req.destino, doc: consolidar(arq), ativo: false, fotos: {}, salvo: true });
+            mudar('analise');
+            return;
+          } catch (e) {
+            if (!req.destino || e.status !== 404) throw e;
+          }
+        }
+        abrirRevisoes(req.abrir);
+        mudar('revisoes');
       } else await iniciar(req);
     } catch (e) {
       if (e.status === 401) {
@@ -621,7 +637,7 @@ function App() {
             </button>
             <button
               disabled={busy}
-              aria-current={tela === 'historico' ? 'page' : undefined}
+              aria-current={tela === 'historico' || tela === 'revisoes' ? 'page' : undefined}
               onClick={() => solicitar('historico')}
             >
               <History />
@@ -689,6 +705,15 @@ function App() {
               mudar('novo');
             }}
           />
+        )}
+        {tela === 'revisoes' && (
+          <>
+            <div className="heading">
+              <h1>Achados da rodada</h1>
+            </div>
+            <p role="status">Relatório indisponível. O histórico dos achados foi preservado.</p>
+            <Revisoes key={semRelatorio} id={semRelatorio} membro={saldo?.membro} />
+          </>
         )}
         {tela === 'analise' && (
           <Analise

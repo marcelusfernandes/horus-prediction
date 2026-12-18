@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pesquisa } from '../api/pesquisa.ts';
-import { arquivos } from '../api/arquivo.mjs';
-import { consolidar } from '../shared/dados.mjs';
+import { arquivos, serializar } from '../api/arquivo.mjs';
+import { consolidar, faixaValida } from '../shared/dados.mjs';
 
 const config = { tipo: 'configuracao', quantidade: 2, exlab: true };
 const passo = { tipo: 'passo', id: 1, numero: 1, acao: 'L1', fala: 'Clico aqui' };
@@ -56,7 +56,11 @@ test('consulta sinaliza evidência alterada ou ausente sem reescrever o históri
   assert.equal(pesquisa(dir, () => [config, passo, fim]).listar()[0].dados.estado, 'Validado');
   const descarte = { ...revisao, estado: 'Descartado' };
   assert.equal(notas.gravar(descarte, { ...membro, papel: 'pesquisa' }, id), 403);
-  assert.equal(notas.gravar(descarte, membro, id).dados.estado, 'Descartado');
+  const resposta = notas.gravar(descarte, membro, id);
+  assert.equal(resposta.dados.estado, 'Descartado');
+  assert.equal(resposta.dados.alerta, 'Evidência alterada');
+  assert.equal(resposta.dados.assinatura, salva.dados.assinatura);
+  assert.deepEqual(resposta, notas.historico(id).at(-1));
   assert.equal(notas.historico(id).length, 2);
 });
 
@@ -110,4 +114,47 @@ test('o convite oculto no texto jamais altera tipos, ações, identificadores ou
     assert.equal(t.opcoes[0], 'https://exlab.tech/t/[convite oculto]');
     assert.equal(doc.configuracao.perfis, '[convite oculto]');
   }
+});
+
+test('a faixa é estrutural somente no campo próprio e com limites reconhecidos', () => {
+  const faixa = ['Alta', 'Alta'];
+  const leitura = JSON.parse(serializar({ faixaDigitalizacao: faixa, opcoes: faixa, fala: 'Alta' }, 'Alta'));
+  assert.deepEqual(leitura.faixaDigitalizacao, faixa);
+  assert.deepEqual(leitura.opcoes, ['[convite oculto]', '[convite oculto]']);
+  assert.equal(leitura.fala, '[convite oculto]');
+  for (const invalida of [
+    null,
+    [],
+    ['Alta'],
+    ['Alta', 'Baixa'],
+    ['[convite oculto]', 'Alta'],
+    ['Alta', 'inválido'],
+  ]) {
+    assert.equal(faixaValida(invalida), false);
+  }
+  assert.deepEqual(
+    JSON.parse(serializar({ faixaDigitalizacao: ['Alta', 'invalida'] }, 'invalida')).faixaDigitalizacao,
+    ['Alta', '[convite oculto]'],
+  );
+});
+
+test('os indicadores da sessão independem da descrição textual e mantêm compatibilidade com arquivos anteriores', () => {
+  const novo = consolidar([
+    config,
+    { tipo: 'inicio', formato: 'horus-3' },
+    { tipo: 'fim', id: 1, interrompido: true, motivo: 'Falha de comunicação' },
+    { tipo: 'fim', id: 2, pediuAjuda: true, motivo: 'Fim da tentativa' },
+  ]);
+  assert.equal(novo.formato, 'horus-3');
+  assert.equal(novo.participantes[0].falha, true);
+  assert.equal(novo.totais.ajuda, 1);
+  const antigo = consolidar([
+    config,
+    { tipo: 'inicio', phb: 'PHB v3 · usabilidade experimental 1' },
+    { tipo: 'fim', id: 1, motivo: 'Interrompido · Falha' },
+    { tipo: 'fim', id: 2, motivo: 'Pediu ajuda' },
+  ]);
+  assert.equal(antigo.formato, 'horus-3');
+  assert.equal(antigo.participantes[0].falha, true);
+  assert.equal(antigo.totais.ajuda, 1);
 });

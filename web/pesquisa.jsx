@@ -191,7 +191,16 @@ export function Acervo({ historico: { estudos, registros = [], indisponiveis }, 
             <button
               disabled={busy}
               key={r.id}
-              onClick={() => abrir(r.estudo, r.dados.alerta ? { aba: 'achados' } : r.dados)}
+              onClick={() =>
+                abrir(
+                  r.estudo,
+                  !indice.has(r.estudo)
+                    ? { semRelatorio: true }
+                    : r.dados.alerta
+                      ? { aba: 'achados' }
+                      : r.dados,
+                )
+              }
             >
               <BookOpen />
               <span className="histName">
@@ -289,8 +298,7 @@ export function Caminhos({ doc, abrir }) {
     </>
   );
 }
-export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
-  const id = doc.inicio?.execucao;
+export function Revisoes({ doc, id = doc?.inicio?.execucao, abrir, membro, alvo, limpar }) {
   const [list, dados] = useState(null),
     [erro, aviso] = useState(''),
     [atual, editar] = useState(null),
@@ -308,11 +316,11 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
   }, [id]);
   const lista = [...new Map((list || []).map((r) => [r.id, r])).values()].reverse();
   const origem = atual?.dados || alvo;
-  const p = doc.participantes.find((p) => p.id === origem?.pessoa),
+  const p = doc?.participantes.find((p) => p.id === origem?.pessoa),
     t = p?.turnos.find((t) => t.numero === origem.turno);
   function sair() {
     editar(null);
-    limpar();
+    limpar?.();
   }
   async function salvar(e) {
     e.preventDefault();
@@ -432,7 +440,11 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
         </form>
       )}
       {!origem && list && !lista.length && (
-        <p>Abra uma decisão em Personas para registrar o primeiro achado.</p>
+        <p>
+          {doc
+            ? 'Abra uma decisão em Personas para registrar o primeiro achado.'
+            : 'Sem achados nesta rodada.'}
+        </p>
       )}
       {!origem &&
         lista.map((r) => {
@@ -446,11 +458,12 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
               <p>{a.acao}</p>
               {a.alerta && (
                 <p>
-                  {a.alerta}. Estado anterior · {a.estadoOriginal}
+                  {a.alerta}
+                  {a.estado !== 'Descartado' && ' · Estado anterior · ' + a.estadoOriginal}
                 </p>
               )}
               <div className="tools">
-                {!a.alerta && (
+                {doc && !a.alerta && (
                   <button className="chip" onClick={() => abrir(a.pessoa, a.turno)}>
                     {doc.participantes.find((p) => p.id === a.pessoa)?.nome || 'Persona ' + a.pessoa} ·
                     Decisão {a.turno} ↗
@@ -461,7 +474,8 @@ export function Revisoes({ doc, abrir, membro, alvo, limpar }) {
                     Descartar
                   </button>
                 )}
-                {!a.alerta &&
+                {doc &&
+                  !a.alerta &&
                   (membro?.papel === 'revisao' ||
                     (membro?.papel === 'pesquisa' && a.estado === 'Em revisão')) && (
                     <button className="link" onClick={() => editar(r)}>
