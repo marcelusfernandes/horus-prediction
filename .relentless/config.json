@@ -19,10 +19,10 @@
     "rebase": true
   },
   "checks": {
-    "install": "npm ci --prefix apps/frontend",
-    "typecheck": "npm --prefix apps/frontend run typecheck",
-    "test": "make test",
-    "build": "npm --prefix apps/frontend run build"
+    "install": "npm ci",
+    "typecheck": "npm run typecheck",
+    "test": "npm test",
+    "build": "npm run build"
   },
   "layers": {
     "merge": false,

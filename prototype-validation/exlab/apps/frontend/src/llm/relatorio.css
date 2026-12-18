@@ -1,0 +1,82 @@
+.llm-relatorio {
+  min-width: 0;
+  --rel-linha: #dedce5;
+  --rel-destaque: #75324f;
+}
+
+.llm-relatorio > p,
+.llm-relatorio .llm-sessao > p + p {
+  margin-top: 0.5rem;
+}
+
+.llm-relatorio .llm-desfecho {
+  font-size: 0.9375rem;
+}
+
+.llm-relatorio .llm-desfecho[data-status="erro"] strong {
+  color: #982f28;
+}
+
+.llm-relatorio .llm-sessao + .llm-sessao {
+  border-top: 2px solid var(--rel-linha);
+  padding-top: 1rem;
+}
+
+.llm-decisao {
+  border-top: 1px solid var(--rel-linha);
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+}
+
+.llm-decisao summary {
+  color: var(--rel-destaque);
+  cursor: pointer;
+  padding-block: 0.75rem;
+  font-weight: 650;
+}
+
+.llm-decisao summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.llm-decisao dl,
+.llm-decisao dd,
+.llm-decisao ul {
+  margin: 0;
+}
+
+.llm-decisao ul {
+  padding-inline-start: 1.25rem;
+}
+
+.llm-decisao dt {
+  font-weight: 650;
+}
+
+.llm-decisao dd + dt,
+.llm-decisao dl + dl {
+  margin-top: 0.75rem;
+}
+
+.llm-decisao dd {
+  white-space: pre-wrap;
+}
+
+.llm-hipotese {
+  padding: 0.75rem;
+  border-inline-start: 3px solid var(--rel-destaque);
+  background: #f7f6fa;
+}
+
+.llm-origem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  color: #55566a;
+  font-size: 0.875rem;
+}
+
+.llm-origem dd + dt {
+  margin-top: 0;
+}

@@ -1,0 +1,28 @@
+import {mkdirSync,readdirSync,writeFileSync,readFileSync,renameSync} from 'node:fs';
+import {join} from 'node:path';
+const valido=/^\d{13}-[a-f0-9]{16}$/;
+export function arquivos(pasta){
+  mkdirSync(pasta,{recursive:true,mode:0o700});
+  const caminho=id=>join(pasta,id+'.json');
+  return {
+    listar:()=>readdirSync(pasta).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).filter(id=>valido.test(id)).sort().reverse().slice(0,30),
+    ler(id){
+      if(typeof id!=='string'||!valido.test(id))throw Error();
+      return JSON.parse(readFileSync(caminho(id),'utf8'));
+    },
+    documento(id,d){
+      if(!valido.test(id))throw Error();
+      const privado=d.exlab?new URL(d.url).pathname.split('/')[2]:null;
+      const linhas=[{tipo:'configuracao',url:d.exlab?'https://exlab.tech/t/[convite oculto]':new URL(d.url).origin,
+        tarefa:d.tarefa,quantidade:d.quantidade,turnos:d.turnos,perfis:d.perfis,regioes:d.regioes,modoDigital:d.faixaDigitalizacao?"manual":"auto",faixaDigitalizacao:d.faixaDigitalizacao,exlab:d.exlab===true,janela:d.janela===true}];
+      return e=>{
+        if(['andamento','captura'].includes(e.tipo))return;
+        linhas.push(e);
+        const texto=JSON.stringify(linhas,(_,v)=>typeof v==='string'&&privado?v.replaceAll(privado,'[convite oculto]'):v,2);
+        const destino=caminho(id);
+        writeFileSync(destino+'.tmp',texto,{mode:0o600});
+        renameSync(destino+'.tmp',destino);
+      };
+    }
+  };
+}
